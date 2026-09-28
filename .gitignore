@@ -6,3 +6,9 @@ env/
 .vscode/
 .env
 .DS_Store
+
+# SQLite 데이터베이스 (실행 시 자동 생성)
+*.db
+
+# pytest
+.pytest_cache/
