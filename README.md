@@ -1,6 +1,6 @@
 # AIE_KHUDA
 
-쿠다(KHUDA) AIE 트랙 세션 과제 모음.
+KHUDA AIE 김시우 학기 세션 repo
 
 ## 프로젝트
 
