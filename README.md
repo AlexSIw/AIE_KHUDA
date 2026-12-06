@@ -26,34 +26,62 @@ eval/       시나리오 평가 (학생 시뮬레이터, 지표, 정책 비교),
 
 판단형 문의에서 봇이 하는 말은 모두 `data/phrases.yaml`의 고정 문장입니다. 답해도 되는 범위(`answer_class`)는 LLM이 아니라 `data/inquiry_types.yaml`이 정합니다.
 
-## 실행
+## 실행 (집 PC + Ollama)
+
+필요한 것: Python 3.11 이상, Git, Ollama (모델을 받아 두고 실행 중인 상태)
+
+**1. 코드 받고 설치**
 
 ```bash
-python -m venv .venv && . .venv/bin/activate
-pip install -e '.[dev]'
+git clone https://github.com/AlexSIw/aie_khuda
+cd aie_khuda
+python -m venv .venv
 ```
 
-### 집 PC (RTX 3080 12GB + Ollama)
+가상환경 켜기 — Windows: `.venv\Scripts\activate` / Linux·Mac: `source .venv/bin/activate`
 
 ```bash
-cp deploy/.env.local.example .env
-ollama list                      # 모델 이름을 확인해서 .env의 LLM_MODEL에 그대로 넣기
+pip install -e ".[dev]"
+```
+
+**2. 설정 파일 만들기**
+
+Windows: `copy deploy\.env.local.example .env` / Linux·Mac: `cp deploy/.env.local.example .env`
+
+**3. 모델 이름 맞추기**
+
+`ollama list`에 보이는 이름(예: `gemma4:12b`)을 `.env`의 `LLM_MODEL=`에 그대로 넣습니다. 모델이 없으면 `ollama pull gemma4:12b`.
+
+**4. 봇 켜기**
+
+```bash
 uvicorn server.main:app --port 8000
 ```
 
-- 학생 페이지: http://localhost:8000/ , 선생님 화면: http://localhost:8000/teacher
-- `OLLAMA_NUM_CTX=8192`: 가장 긴 프롬프트가 약 3천 자라 충분합니다. 늘리면 KV 캐시만 커집니다.
-- `OLLAMA_KEEP_ALIVE=30m`: 모델을 VRAM에 계속 올려 둬서 첫 응답이 늦지 않게 합니다.
-- 응답이 느리고 모델이 생각(thinking) 출력을 낸다면 `OLLAMA_THINK=false`.
+브라우저 탭 두 개를 엽니다.
+
+- http://localhost:8000/teacher — 위쪽 목록에서 선생님 선택 (예: 이서준)
+- http://localhost:8000/ — **새 통화**를 누르고 학생처럼 입력 (예시 문장 버튼도 있음)
+
+인계 카드는 선생님 탭에 바로 뜹니다.
+
+**5. 실제 모델로 시나리오 30개 평가**
+
+```bash
+python -m eval.run
+```
+
+**막힐 때**
+
+- "연결해 드릴게요" 없이 전부 콜백만 나옴: 평일 09:00~18:00 밖이라 그렇습니다. `.env`에 `SIMULATE_NOW=2026-12-07T10:30`을 넣으면 평일 오전으로 시험할 수 있습니다.
+- 첫 응답만 느림: 모델을 VRAM에 올리는 중입니다. `OLLAMA_KEEP_ALIVE=30m`이 계속 올려 둡니다.
+- 매번 느림: 모델이 생각(thinking)을 출력하는 중일 수 있습니다. `.env`에 `OLLAMA_THINK=false`.
+- `connection refused`: Ollama가 꺼져 있습니다. Ollama 앱을 켜거나 `ollama serve`.
+- `OLLAMA_NUM_CTX=8192`는 그대로 두면 됩니다. 가장 긴 프롬프트가 약 3천 자라 충분하고, 늘리면 VRAM만 더 씁니다.
 
 ### GPU 없이 (fake)
 
-```bash
-cp deploy/.env.fake.example .env
-uvicorn server.main:app --port 8000
-```
-
-화면과 흐름 확인용입니다. fake의 평가 수치는 모델 성능이 아닙니다.
+2단계에서 `deploy/.env.fake.example`을 `.env`로 복사하면 키워드 규칙 가짜 LLM으로 화면과 흐름만 확인할 수 있습니다. fake의 평가 수치는 모델 성능이 아닙니다.
 
 ## 평가
 
