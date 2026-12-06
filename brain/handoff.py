@@ -10,7 +10,7 @@ from pathlib import Path
 
 from . import textnorm
 from .catalog import Catalog, InquiryType
-from .llm import LLMClient, LLMError, Meter
+from .llm import LLMClient, LLMError
 from .schemas import Translation, translation_schema
 from .state import CallState, IntentState, Routing
 
@@ -141,8 +141,11 @@ def build_card(
     }
 
 
-def translate_card(card: dict, llm: LLMClient, meter: Meter | None = None) -> None:
-    """중국어·영어 통화: 학생 말과 봇이 한 말에 한국어 기계 번역(`ko`)을 붙인다. 실패하면 원문만 둔다."""
+def translate_card(card: dict, llm: LLMClient) -> None:
+    """중국어·영어 통화: 학생 말과 봇이 한 말에 한국어 기계 번역(`ko`)을 붙인다. 실패하면 원문만 둔다.
+
+    서버가 학생에게 답한 뒤 따로 부른다 (번역은 수 초 걸려서 학생을 기다리게 하면 안 됨).
+    """
     items = card["student_utterances"] + card["bot_said"]
     if not items:
         return
@@ -154,7 +157,7 @@ def translate_card(card: dict, llm: LLMClient, meter: Meter | None = None) -> No
     ]
     try:
         out = llm.chat_json(
-            "translate", msgs, "translation", translation_schema(ids), Translation, context={"items": items}, meter=meter
+            "translate", msgs, "translation", translation_schema(ids), Translation, context={"items": items}
         )
     except LLMError:
         card["translation_failed"] = True

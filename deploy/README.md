@@ -14,3 +14,4 @@
 - `SLOT_POLICY`: `none` / `routing_only` / `scored` / `all_required`
 - `SIMULATE_NOW`: 시각 고정 (업무시간 밖 동작 확인용)
 - `RETENTION_DAYS`: 이 기간이 지난 통화 기록은 서버 시작 시 삭제
+- `VOICE`: `on`이면 음성 데모 (STT·TTS 모델을 서버 시작 때 올림). `STT_MODEL`, `STT_DEVICE`(`cuda`/`cpu`), `TTS_ZH_VOICE`(중국어 Piper 음성 파일)

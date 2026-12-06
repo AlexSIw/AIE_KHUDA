@@ -1,6 +1,7 @@
 """중국어·영어 통화: 봇은 그 언어로 말하고, 선생님 카드는 한국어로 읽힌다."""
 import dataclasses
 import shutil
+import time
 
 import pytest
 import yaml
@@ -47,8 +48,6 @@ def test_chinese_judgment_call_gives_korean_card(make_dm):
     assert got["department"]["value"] == "컴퓨터공학과"  # 값은 한국어
     assert got["admission_year"]["value"].startswith("2022")
     assert got["department"]["quote"]  # 학생이 한 말 원문도 같이
-    assert all(u.get("ko") for u in card["student_utterances"])  # 선생님용 한국어 번역
-    assert all(b.get("ko") for b in card["bot_said"])
 
 
 def test_english_notice_answer_then_decline(make_dm):
@@ -79,12 +78,40 @@ def test_quote_must_be_in_what_the_student_said(llm, catalog):
     assert len(out.dropped) == 2
 
 
-def test_translation_failure_still_hands_off(make_dm, llm):
+def _english_scholarship_call(client) -> dict:
+    """영어 통화 하나를 인계까지 진행하고, 선생님께 도착한 카드를 돌려준다."""
+    cid = client.post("/api/calls", json={"lang": "en"}).json()["call_id"]
+    for text in ("I'd like to speak to a staff member directly.", "It's about my scholarship. It hasn't been paid yet."):
+        r = client.post(f"/api/calls/{cid}/turn", json={"text": text}).json()
+    assert r["closed"] and r["new_handoffs"]  # 학생은 번역을 기다리지 않고 바로 답을 듣는다
+    for _ in range(200):  # 번역은 따로 돌고, 끝나야 선생님께 간다
+        items = client.get("/api/handoffs").json()
+        if items:
+            return items[0]["card"]
+        time.sleep(0.01)
+    raise AssertionError("카드가 선생님께 오지 않음")
+
+
+def test_teacher_card_gets_korean_translation(settings, catalog, llm):
+    from fastapi.testclient import TestClient
+
+    from server.app import create_app
+
+    with TestClient(create_app(settings, catalog, llm)) as client:
+        card = _english_scholarship_call(client)
+    assert card["lang"] == "en" and card["to"]["duty_id"] == "d_scholarship"
+    assert all(u.get("ko") for u in card["student_utterances"])  # 선생님용 한국어 번역
+    assert all(b.get("ko") for b in card["bot_said"])
+
+
+def test_translation_failure_still_hands_off(settings, catalog, llm):
+    from fastapi.testclient import TestClient
+
+    from server.app import create_app
+
     llm.fail_tasks.add("translate")
-    dm = make_dm(lang="en")
-    r = talk(dm, "I'd like to speak to a staff member directly.", "It's about my scholarship. It hasn't been paid yet.")
-    assert r.closed
-    (card,) = dm.cards.values()
+    with TestClient(create_app(settings, catalog, llm)) as client:
+        card = _english_scholarship_call(client)
     assert card["translation_failed"] and card["to"]["duty_id"] == "d_scholarship"
 
 

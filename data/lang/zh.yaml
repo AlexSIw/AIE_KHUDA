@@ -20,6 +20,7 @@ phrases:
   close: 感谢您的来电，祝您生活愉快。
   close_no_help: 好的，如果还有其他问题，欢迎随时再来电。
   fallback_handoff: 抱歉，我没能准确理解您的意思。我会把内容转达给负责老师。
+  wait: 好的，请稍等。
 slots:
   department: {label: 专业, question: 请问您是哪个专业的学生？}
   admission_year: {label: 入学年份, question: 请问您是哪一年入学的？}

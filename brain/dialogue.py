@@ -23,7 +23,7 @@ from . import textnorm
 from .answer import Answerer
 from .catalog import Catalog
 from .config import Settings
-from .handoff import build_card, translate_card
+from .handoff import build_card
 from .lang import LangText, load_texts
 from .llm import LLMClient, LLMError, Meter
 from .router import Router
@@ -404,8 +404,6 @@ class DialogueManager:
             mode=mode,
             created_at=self.settings.now().isoformat(timespec="seconds"),
         )
-        if st.lang != "ko":
-            translate_card(card, self.llm, self.meter)  # 선생님은 한국어로 읽는다
         self.cards[hid] = card
         st.handoff_ids.append(hid)
         intent.handoff_id = hid

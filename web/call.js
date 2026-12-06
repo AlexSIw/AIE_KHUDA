@@ -1,4 +1,4 @@
-// 학생 데모 통화 페이지 — 전화 대신 텍스트로 봇과 대화한다.
+// 학생 데모 통화 페이지 — 전화 대신 텍스트로, 또는 음성(브라우저 마이크, voice.js)으로 봇과 대화한다.
 const $ = (id) => document.getElementById(id);
 const CLASS_LABEL = { notice: "공지형", procedure: "절차형", judgment: "판단형", sensitive: "민감" };
 const STATUS_LABEL = { open: "진행 중", answered: "답변함", ready: "정보 수집 끝", done: "끝" };
@@ -28,7 +28,12 @@ const SAMPLES = {
 };
 
 let callId = null;
+let callLang = "ko";
+let closed = false;
 let busy = false;
+let cfg = null;
+let mic = null; // 음성을 켜면 Mic
+let fillerBlob = null; // "네, 잠시만요" 미리 만든 소리
 
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -74,6 +79,7 @@ function render(reply) {
     addMsg(`system ${card.mode}`, text);
   }
   if (reply.closed) {
+    closed = true;
     addMsg("system", "통화가 끝났습니다. '새 통화'로 다시 시작하세요.");
     setEnabled(false);
   }
@@ -119,21 +125,29 @@ function renderDebug(d, expecting) {
 }
 
 async function newCall() {
+  stopPlaying();
+  mic?.pause();
   $("messages").innerHTML = "";
   const lang = $("lang").value;
   const reply = await api("/api/calls", { lang });
   callId = reply.call_id;
+  callLang = lang;
+  closed = false;
   addMsg("system", `통화 시작 (call ${callId} · ${$("lang").selectedOptions[0].textContent})`);
   renderSamples(lang);
   render(reply);
   setEnabled(true);
-  $("input").focus();
+  if (!mic) return $("input").focus();
+  await loadFiller();
+  await speak(reply.say);
+  listen();
 }
 
 async function send(text) {
   if (!callId || busy || !text.trim()) return;
   busy = true;
   setEnabled(false);
+  mic?.pause();
   addMsg("student", text, nextTurnId("student"));
   $("input").value = "";
   $("typing").textContent = "봇이 생각하는 중…";
@@ -142,24 +156,126 @@ async function send(text) {
     const reply = await api(`/api/calls/${callId}/turn`, { text });
     $("typing").textContent = `응답 ${Math.round(performance.now() - t0)} ms`;
     render(reply);
-    if (!reply.closed) setEnabled(true);
+    await speak(reply.say);
   } catch (e) {
     $("typing").textContent = "";
     addMsg("system callback", `오류: ${e.message}`);
-    setEnabled(true);
   } finally {
     busy = false;
+    if (!closed) setEnabled(true);
+    listen();
     $("input").focus();
   }
 }
 
+// ---- 음성 (서버가 VOICE=on일 때) ---------------------------------------------
+function voiceStatus(text) { $("voice-status").textContent = text; }
+
+async function tts(text) {
+  const res = await fetch("/api/tts", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text, lang: callLang }),
+  });
+  if (!res.ok) throw new Error(`TTS ${res.status} ${await res.text()}`);
+  return { blob: await res.blob(), ms: Number(res.headers.get("X-TTS-ms")) };
+}
+
+async function loadFiller() {
+  fillerBlob = (await tts(cfg.filler[callLang])).blob;
+}
+
+async function speak(text) {
+  if (!mic || !text) return;
+  mic.pause();
+  voiceStatus("봇이 말하는 중…");
+  await playWav((await tts(text)).blob);
+}
+
+function listen() {
+  if (!mic) return;
+  if (!callId || closed) return voiceStatus(closed ? "통화가 끝났습니다" : "새 통화를 누르면 봇이 먼저 말합니다");
+  mic.resume();
+  voiceStatus("듣는 중… 말씀하세요");
+}
+
+// 학생 한 마디(말 끝 감지 후)를 보내고, 답이 1초 안에 소리로 준비되지 않으면 "잠시만요"를 먼저 들려준다.
+async function voiceTurn(wav) {
+  if (!callId || closed || busy) return listen();
+  busy = true;
+  setEnabled(false);
+  voiceStatus("받아쓰고 생각하는 중…");
+  const t0 = performance.now();
+  let filler = null;
+  const timer = setTimeout(() => { if (fillerBlob) filler = playWav(fillerBlob); }, 1000);
+  try {
+    const res = await fetch(`/api/calls/${callId}/voice`, { method: "POST", headers: { "Content-Type": "audio/wav" }, body: wav });
+    if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+    const r = await res.json();
+    if (!r.heard) {
+      clearTimeout(timer);
+      $("typing").textContent = `말소리를 못 알아들었어요 (받아쓰기 ${r.stt_ms} ms)`;
+      return;
+    }
+    addMsg("student", r.heard, nextTurnId("student"));
+    render(r);
+    const audio = await tts(r.say);
+    clearTimeout(timer);
+    if (filler) await filler;
+    voiceStatus("봇이 말하는 중…");
+    await playWav(audio.blob, () => {
+      $("typing").textContent = `받아쓰기 ${r.stt_ms} ms · 두뇌 ${r.brain_ms} ms · 음성 합성 ${audio.ms} ms`
+        + ` → 말 끝에서 봇 목소리까지 ${Math.round(performance.now() - t0)} ms (+ 말 끝 판단 ${VAD.endSilenceMs} ms)`
+        + (filler ? " · '잠시만요' 먼저 재생" : "");
+    });
+  } catch (e) {
+    clearTimeout(timer);
+    addMsg("system callback", `오류: ${e.message}`);
+  } finally {
+    busy = false;
+    if (!closed) setEnabled(true);
+    listen();
+  }
+}
+
+async function startVoice() {
+  const m = new Mic(voiceTurn, (rms, paused) => {
+    $("mic-level").style.width = `${Math.min(100, rms * 400)}%`;
+    $("mic-level").parentElement.classList.toggle("off", paused);
+  });
+  try {
+    await m.start();
+    mic = m; // 마이크가 실제로 켜진 뒤에만 음성 모드
+  } catch (e) {
+    $("voice").checked = false;
+    addMsg("system callback", `마이크를 쓸 수 없어요: ${e.message} (주소가 http://localhost 인지 확인)`);
+    return;
+  }
+  $("voice-bar").hidden = false;
+  if (callId && !closed) await loadFiller();
+  listen();
+}
+
+function stopVoice() {
+  stopPlaying();
+  mic?.stop();
+  mic = null;
+  $("voice-bar").hidden = true;
+}
+
+$("voice").addEventListener("change", () => ($("voice").checked ? startVoice() : stopVoice()));
+
 $("composer").addEventListener("submit", (e) => { e.preventDefault(); send($("input").value); });
-$("btn-new").addEventListener("click", newCall);
+$("btn-new").addEventListener("click", () => newCall().catch((e) => addMsg("system callback", `오류: ${e.message}`)));
 $("btn-end").addEventListener("click", async () => {
   if (!callId) return;
+  stopPlaying();
+  mic?.pause();
   const r = await api(`/api/calls/${callId}/end`, {});
+  closed = true;
   addMsg("system", `통화 종료 (결과: ${r.outcome})`);
   setEnabled(false);
+  listen();
 });
 function renderSamples(lang) {
   $("samples").innerHTML = "";
@@ -174,5 +290,7 @@ function renderSamples(lang) {
 }
 renderSamples("ko");
 api("/api/config").then((c) => {
+  cfg = c;
+  $("voice-wrap").hidden = !c.voice;
   $("cfg").textContent = `LLM: ${c.backend} / ${c.model} · 질문 정책: ${c.slot_policy} (최대 ${c.max_questions}) · 지금 ${c.now.replace("T", " ")} ${c.in_business_hours ? "업무시간" : "업무시간 외"}`;
 });

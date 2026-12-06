@@ -41,6 +41,10 @@ class Settings:
     data_dir: Path = ROOT / "data"
     db_path: str = "callbot.sqlite3"
     retention_days: int = 30
+    voice: bool = False  # 브라우저 음성 데모 (server/voice.py)
+    stt_model: str = "large-v3-turbo"
+    stt_device: str = "cuda"  # cuda | cpu
+    tts_zh_voice: str = "voices/zh_CN-huayan-medium.onnx"
 
     @classmethod
     def from_env(cls, env: dict | None = None) -> "Settings":
@@ -65,6 +69,10 @@ class Settings:
             s.data_dir = Path(g("DATA_DIR"))
         s.db_path = g("DB_PATH", s.db_path)
         s.retention_days = int(g("RETENTION_DAYS", s.retention_days))
+        s.voice = bool(_bool_or_none(g("VOICE")))
+        s.stt_model = g("STT_MODEL", s.stt_model)
+        s.stt_device = g("STT_DEVICE", s.stt_device)
+        s.tts_zh_voice = g("TTS_ZH_VOICE", s.tts_zh_voice)
         return s
 
     def now(self) -> datetime:

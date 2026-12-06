@@ -20,6 +20,7 @@ phrases:
   close: Thank you for calling. Have a nice day.
   close_no_help: All right. If you have any other questions, feel free to call again.
   fallback_handoff: Sorry, I couldn't quite understand. I'll pass what you said on to the staff member in charge.
+  wait: One moment, please.
 slots:
   department: {label: department, question: "Which department are you in?"}
   admission_year: {label: year of admission, question: "What year did you start at the university?"}
