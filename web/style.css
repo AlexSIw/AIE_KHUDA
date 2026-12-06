@@ -117,3 +117,5 @@ table.kv td:first-child { color: var(--muted); width: 38%; }
 .toast .t1 { font-weight: 600; margin-bottom: 4px; }
 .empty { color: var(--muted); padding: 40px; text-align: center; }
 .presence button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.badge.lang { background: var(--accent-soft); color: var(--accent); }
+.tr { margin-top: 2px; font-size: 13px; }

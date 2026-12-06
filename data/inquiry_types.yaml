@@ -15,7 +15,7 @@ inquiry_types:
     route_to_duty: academic_status
     description: 휴학 신청 기간, 신청 메뉴, 제출 서류처럼 공지로 답할 수 있는 휴학 질문
     examples: [휴학 신청 언제까지예요, 휴학 신청 어디서 해요, 군휴학 서류 어디에 내요]
-    keywords: [휴학 신청, 휴학 기간, 휴학하려면, 휴학 언제, 군휴학 서류, 휴학 서류]
+    keywords: [휴학 신청, 휴학 기간, 휴학하려면, 휴학 언제, 군휴학 서류, 휴학 서류, 休学申请, apply for a leave of absence]
     slots:
       leave_type: {for_resolution: false, p_reask: 0.3}
     summary: "휴학 신청 기간·방법 문의 (종류: {leave_type})"
@@ -56,7 +56,7 @@ inquiry_types:
     route_to_duty: curriculum
     description: 졸업유예 신청 기간과 절차, 비용
     examples: [졸업유예 신청 어떻게 해요, 졸업 미루고 싶어요]
-    keywords: [졸업유예, 졸업 유예, 졸업 미루]
+    keywords: [졸업유예, 졸업 유예, 졸업 미루, 延期毕业, defer my graduation]
     slots:
       department: {for_resolution: false, p_reask: 0.5}
       admission_year: {for_resolution: true, p_reask: 0.6}
@@ -86,7 +86,7 @@ inquiry_types:
     route_to_duty: curriculum
     description: 교육과정 개편으로 없어지거나 바뀐 과목을 다른 과목으로 대체 인정받을 수 있는지
     examples: [전공필수가 없어졌는데 어떻게 해요, 대체 과목 인정되나요]
-    keywords: [대체, 없어졌, 폐지, 바뀌었, 과목이 없, 빠졌는데, 대신 들은]
+    keywords: [대체, 없어졌, 폐지, 바뀌었, 과목이 없, 빠졌는데, 대신 들은, 被取消, was removed]
     slots:
       department: {for_resolution: true, p_reask: 0.9}
       admission_year: {for_resolution: true, p_reask: 0.9}
@@ -103,7 +103,7 @@ inquiry_types:
     route_to_duty: curriculum
     description: 교환학생, 학점교류, 타대학 계절학기에서 들은 과목을 전공·교양 학점으로 인정받을 수 있는지
     examples: [교환학생 때 들은 과목 학점 인정돼요, 다른 학교 계절학기 들은 거 인정]
-    keywords: [학점 인정, 교환학생, 학점교류, 다른 학교, 타대]
+    keywords: [학점 인정, 교환학생, 학점교류, 다른 학교, 타대, 学分认定, count toward my major]
     slots:
       department: {for_resolution: true, p_reask: 0.9}
       program: {for_resolution: true, p_reask: 0.8}
@@ -133,7 +133,7 @@ inquiry_types:
     route_to_duty: scholarship
     description: 내가 장학금 대상인지, 선발에서 왜 빠졌는지, 받아야 할 장학금이 안 들어왔는지
     examples: [저 성적장학 대상인가요, 장학금이 안 들어왔어요, 왜 장학금에서 떨어졌어요]
-    keywords: [장학 대상, 장학금 대상, 안 들어왔, 안 들어와, 장학금이 안, 떨어졌, 장학금 못 받]
+    keywords: [장학 대상, 장학금 대상, 안 들어왔, 안 들어와, 장학금이 안, 떨어졌, 장학금 못 받, 奖学金还没, hasn't been paid]
     slots:
       scholarship_name: {for_resolution: true, p_reask: 0.9}
       semester: {for_resolution: true, p_reask: 0.7}
@@ -160,7 +160,7 @@ inquiry_types:
     route_to_duty: grades
     description: 성적이 잘못 나온 것 같다는 이의, 성적 정정 요청
     examples: [성적이 이상하게 나왔어요, 성적 정정하고 싶어요]
-    keywords: [성적이 이상, 성적 이의, 성적 정정, 성적이 잘못, 점수가 이상]
+    keywords: [성적이 이상, 성적 이의, 성적 정정, 성적이 잘못, 점수가 이상, 成绩好像有问题, grade is wrong]
     slots:
       course_name: {for_resolution: true, p_reask: 0.9}
     summary: "성적 이의 (과목: {course_name})"

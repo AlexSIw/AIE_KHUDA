@@ -2,14 +2,30 @@
 const $ = (id) => document.getElementById(id);
 const CLASS_LABEL = { notice: "공지형", procedure: "절차형", judgment: "판단형", sensitive: "민감" };
 const STATUS_LABEL = { open: "진행 중", answered: "답변함", ready: "정보 수집 끝", done: "끝" };
-const SAMPLES = [
-  "휴학 신청 언제까지 할 수 있어요?",
-  "교육과정이 바뀌어서 전공필수가 없어졌는데 어떻게 해요?",
-  "저 이번 학기 끝나면 학교 다 끝나는 건지 궁금해서요",
-  "휴학하려는데 장학금은 어떻게 되는지도 궁금해요",
-  "성적이 좀 이상하게 나온 것 같아서요",
-  "그냥 선생님이랑 직접 통화하고 싶어요",
-];
+const SAMPLES = {
+  ko: [
+    "휴학 신청 언제까지 할 수 있어요?",
+    "교육과정이 바뀌어서 전공필수가 없어졌는데 어떻게 해요?",
+    "저 이번 학기 끝나면 학교 다 끝나는 건지 궁금해서요",
+    "휴학하려는데 장학금은 어떻게 되는지도 궁금해요",
+    "성적이 좀 이상하게 나온 것 같아서요",
+    "그냥 선생님이랑 직접 통화하고 싶어요",
+  ],
+  en: [
+    "When is the deadline to apply for a leave of absence?",
+    "I'm a computer engineering student, class of 2022. Operating Systems was removed from the required courses. Can another course count instead?",
+    "My scholarship from last semester hasn't been paid yet.",
+    "I think my grade is wrong.",
+    "I'd like to speak to a staff member directly.",
+  ],
+  zh: [
+    "休学申请到什么时候截止？",
+    "我是计算机工程专业22级的，数据结构这门必修课被取消了，可以用别的课代替吗？",
+    "上学期的奖学金还没到账。",
+    "我觉得我的成绩好像有问题。",
+    "我想直接跟老师通话。",
+  ],
+};
 
 let callId = null;
 let busy = false;
@@ -104,9 +120,11 @@ function renderDebug(d, expecting) {
 
 async function newCall() {
   $("messages").innerHTML = "";
-  const reply = await api("/api/calls", {});
+  const lang = $("lang").value;
+  const reply = await api("/api/calls", { lang });
   callId = reply.call_id;
-  addMsg("system", `통화 시작 (call ${callId})`);
+  addMsg("system", `통화 시작 (call ${callId} · ${$("lang").selectedOptions[0].textContent})`);
+  renderSamples(lang);
   render(reply);
   setEnabled(true);
   $("input").focus();
@@ -143,14 +161,18 @@ $("btn-end").addEventListener("click", async () => {
   addMsg("system", `통화 종료 (결과: ${r.outcome})`);
   setEnabled(false);
 });
-for (const s of SAMPLES) {
-  const b = document.createElement("button");
-  b.type = "button";
-  b.textContent = s;
-  b.disabled = true;
-  b.addEventListener("click", () => send(s));
-  $("samples").appendChild(b);
+function renderSamples(lang) {
+  $("samples").innerHTML = "";
+  for (const s of SAMPLES[lang]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = s;
+    b.disabled = $("input").disabled;
+    b.addEventListener("click", () => send(s));
+    $("samples").appendChild(b);
+  }
 }
+renderSamples("ko");
 api("/api/config").then((c) => {
   $("cfg").textContent = `LLM: ${c.backend} / ${c.model} · 질문 정책: ${c.slot_policy} (최대 ${c.max_questions}) · 지금 ${c.now.replace("T", " ")} ${c.in_business_hours ? "업무시간" : "업무시간 외"}`;
 });

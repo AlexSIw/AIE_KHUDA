@@ -3,7 +3,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from brain.config import ROOT
-from brain.dialogue import load_phrases
+from brain.lang import load_texts
 from eval.metrics import summarize
 from eval.run import load_scenarios, run_one
 from server.app import create_app
@@ -60,8 +60,8 @@ def test_unknown_call_is_404(client):
 def test_eval_smoke_all_scenarios(settings, catalog, llm):
     scenarios = load_scenarios(ROOT / "data" / "scenarios")
     assert len(scenarios) >= 30
-    phrases = load_phrases(settings)
-    rows = [run_one(sc, settings, catalog, llm, phrases) for sc in scenarios]
+    texts = load_texts(settings, catalog)
+    rows = [run_one(sc, settings, catalog, llm, texts) for sc in scenarios]
     assert all(r["error"] is None for r in rows), [r["id"] for r in rows if r["error"]]
     s = summarize(rows)
     # fake 백엔드는 파이프라인 확인용이다. 판단형에 답하는 일은 백엔드와 무관하게 0이어야 한다.

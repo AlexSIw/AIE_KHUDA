@@ -16,6 +16,7 @@ class SlotValueOut(BaseModel):
     slot: str
     value: str
     evidence_turn: str
+    quote: str = ""  # 학생이 실제로 한 말 (중국어·영어 통화의 근거 확인용)
 
 
 class UnknownSlotOut(BaseModel):
@@ -54,6 +55,15 @@ class StudentReply(BaseModel):
     say: str
 
 
+class TranslationItem(BaseModel):
+    id: str
+    ko: str
+
+
+class Translation(BaseModel):
+    items: list[TranslationItem]
+
+
 def _obj(props: dict, required: list[str] | None = None) -> dict:
     return {
         "type": "object",
@@ -76,6 +86,7 @@ def understanding_schema(catalog: Catalog) -> dict:
                         "slot": {"type": "string", "enum": slot_names},
                         "value": {"type": "string"},
                         "evidence_turn": {"type": "string"},
+                        "quote": {"type": "string"},
                     }
                 ),
             },
@@ -117,6 +128,10 @@ def rerank_schema(duty_ids: list[str]) -> dict:
             }
         }
     )
+
+
+def translation_schema(ids: list[str]) -> dict:
+    return _obj({"items": {"type": "array", "items": _obj({"id": {"type": "string", "enum": ids}, "ko": {"type": "string"}})}})
 
 
 def student_schema() -> dict:

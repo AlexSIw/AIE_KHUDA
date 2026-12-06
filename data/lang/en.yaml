@@ -1,0 +1,61 @@
+# 영어 문장 — 초안. 원어민 검토 필요 (특히 judgment_notice, handoff_* 문장).
+# 한국어 원문: data/phrases.yaml, data/slots.yaml(label·question), inquiry_types.yaml·duty.yaml(spoken_name)
+# 항목이 하나라도 빠지면 서버가 켜지지 않는다.
+phrases:
+  greet: Hello, this is the AI assistant for the College of Software Convergence administrative office. This call is recorded as text so it can be passed on to the right staff member. How can I help you?
+  clarify: Could you tell me a little more about what you're calling about?
+  offer_after_notice: If you have any other questions, would you like me to connect you to a staff member?
+  offer_after_procedure: Whether this applies to your situation needs to be checked by a staff member. Would you like me to connect you?
+  judgment_notice: "Questions about {intent_name} need to be checked by a staff member. Let me ask you a few quick questions so they have what they need."
+  sensitive_notice: I'll pass this directly to the staff member in charge.
+  human_ack: Sure, I'll connect you to the staff member in charge.
+  disambiguate: "Is your question about {option_a}, or about {option_b}?"
+  disambiguate_slot: "A different staff member handles each {label}. {question}"
+  ask_callback: The staff member can't take the call right now, so I'll ask them to call you back. What's your mobile number?
+  callback_retry: Could you say the number again, slowly?
+  handoff_connect: "I'll connect you to {staff_name}, who handles {duty_name}. What you've told me is already on their screen."
+  handoff_callback: "I've passed this on to {staff_name}, who handles {duty_name}. They'll call you back during office hours."
+  handoff_callback_two: "I've passed this on to the staff in charge of {duty_name}. {staff_a} or {staff_b} will call you back."
+  next_intent: "Next, let's look at your question about {intent_name}."
+  close: Thank you for calling. Have a nice day.
+  close_no_help: All right. If you have any other questions, feel free to call again.
+  fallback_handoff: Sorry, I couldn't quite understand. I'll pass what you said on to the staff member in charge.
+slots:
+  department: {label: department, question: "Which department are you in?"}
+  admission_year: {label: year of admission, question: "What year did you start at the university?"}
+  curriculum_year: {label: curriculum year, question: "Do you know which year's curriculum applies to you?"}
+  old_course: {label: removed or changed course, question: "What was the name of the course that was removed?"}
+  target_course: {label: course to count instead, question: "Is there a course you'd like to have recognized instead?"}
+  expected_graduation: {label: expected graduation, question: "When are you expecting to graduate?"}
+  missing_requirement: {label: graduation requirement in question, question: "Which graduation requirement do you think you might be missing, like credits, a course, or English?"}
+  program: {label: where the course was taken, question: "Did you take the course through an exchange program, a credit exchange, or a summer or winter session at another school?"}
+  course_name: {label: course name, question: "What's the name of the course?"}
+  leave_type: {label: type of leave, question: "Is it a regular leave, or a military or medical leave?"}
+  leave_count: {label: semesters of leave so far, question: "How many semesters of leave have you taken so far?"}
+  scholarship_name: {label: scholarship, question: "Which scholarship is this about?"}
+  semester: {label: semester, question: "Which semester is this about?"}
+  target_major: {label: major applying for, question: "Which major are you applying for?"}
+  reason_brief: {label: reason for the call, question: "So I can pass it on, could you tell me in one sentence what this is about?"}
+inquiry_types:
+  leave.period: leave of absence deadlines and how to apply
+  leave.eligibility: whether you can take a leave of absence
+  return.procedure: returning from a leave of absence
+  graduation.deferral: deferring graduation
+  graduation.eligibility: whether you can graduate
+  curriculum.substitution: substitute course recognition
+  credit.recognition: credit recognition
+  scholarship.schedule: scholarship application and payment dates
+  scholarship.eligibility: scholarship eligibility or missing payments
+  certificate.issue: certificates
+  grade.appeal: grade appeals
+  major.change: changing or adding a major
+  personal.matter: personal matters and complaints
+duties:
+  d_academic_status: academic records
+  d_curriculum_cs: the Computer Engineering curriculum
+  d_curriculum_ai_swc: the AI and Software Convergence curricula
+  d_scholarship: scholarships
+  d_certificate: certificates and student IDs
+  d_grades: classes and grades
+  d_major_change: major changes and multiple majors
+  d_complaint: complaints and personal matters

@@ -19,13 +19,12 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Callable
 
-import yaml
-
 from . import textnorm
 from .answer import Answerer
 from .catalog import Catalog
 from .config import Settings
-from .handoff import build_card
+from .handoff import build_card, translate_card
+from .lang import LangText, load_texts
 from .llm import LLMClient, LLMError, Meter
 from .router import Router
 from .slot_policy import pick_slot
@@ -34,11 +33,6 @@ from .textnorm import END_RE, HUMAN_RE, NO_RE, YES_RE
 from .understand import CleanUnderstanding, Understander
 
 MAX_INTENTS = 3
-
-
-def load_phrases(settings: Settings) -> dict[str, str]:
-    with open(settings.data_dir / "phrases.yaml", encoding="utf-8") as f:
-        return {k: " ".join(str(v).split()) for k, v in yaml.safe_load(f).items()}
 
 
 @dataclass
@@ -71,7 +65,8 @@ class DialogueManager:
         catalog: Catalog,
         llm: LLMClient,
         *,
-        phrases: dict[str, str] | None = None,
+        texts: dict[str, LangText] | None = None,
+        lang: str = "ko",
         call_id: str | None = None,
         on_event: EventSink | None = None,
         clock: Callable[[], float] | None = None,
@@ -80,11 +75,13 @@ class DialogueManager:
         self.settings = settings
         self.catalog = catalog
         self.llm = llm
-        self.phrases = phrases or load_phrases(settings)
+        self.texts = texts or load_texts(settings, catalog)
         self.on_event = on_event or (lambda kind, payload: None)
         t0 = time.monotonic()
         self.clock = clock or (lambda: time.monotonic() - t0)
-        self.state = state or CallState(call_id=call_id or uuid.uuid4().hex[:10], started_at=settings.now().isoformat(timespec="seconds"))
+        self.state = state or CallState(
+            call_id=call_id or uuid.uuid4().hex[:10], started_at=settings.now().isoformat(timespec="seconds"), lang=lang
+        )
         self.understander = Understander(llm, catalog)
         self.router = Router(catalog, llm, settings.router_llm_rerank)
         self.answerer = Answerer(llm, catalog)
@@ -92,6 +89,19 @@ class DialogueManager:
         self.cards: dict[str, dict] = {}
         self._no_help = False
         self._last_understanding: dict | None = None
+
+    @property
+    def t(self) -> LangText:
+        """이 통화 언어의 문장."""
+        return self.texts[self.state.lang]
+
+    @property
+    def phrases(self) -> dict[str, str]:
+        return self.t.phrases
+
+    def _staff_name(self, staff_id: str) -> str:
+        s = self.catalog.staff[staff_id]
+        return s.name if self.state.lang == "ko" else (s.name_en or s.name)
 
     # ---- 공개 API ---------------------------------------------------------
     def start(self) -> BotReply:
@@ -173,13 +183,13 @@ class DialogueManager:
                 continue
             if len(st.intents) < MAX_INTENTS:
                 st.intents.append(IntentState(id=iid, source_turn=sid))
-        for slot, val, ev in u.slot_values:
+        for slot, val, ev, quote in u.slot_values:
             cur = st.slots.get(slot)
             if cur and cur.status == "filled" and cur.value == val:
                 if ev not in cur.evidence:
                     cur.evidence.append(ev)
             else:
-                st.slots[slot] = SlotValue(value=val, status="filled", evidence=[ev])
+                st.slots[slot] = SlotValue(value=val, status="filled", evidence=[ev], quote=quote)
         for slot, ev in u.unknown_slots:
             if st.filled(slot) is None:
                 st.slots[slot] = SlotValue(value=None, status="unknown", evidence=[ev])
@@ -251,7 +261,7 @@ class DialogueManager:
                 cls = itype.answer_class if itype else "judgment"
                 if idx > 0 and not intent.announced and itype:
                     intent.announced = True
-                    out.append(ph["next_intent"].format(intent_name=itype.spoken_name))
+                    out.append(ph["next_intent"].format(intent_name=self.t.inquiry_name[itype.id]))
 
                 # A. 답해도 되는 문의면 근거 문서로 답한다
                 if (
@@ -275,7 +285,7 @@ class DialogueManager:
                     elif cls == "sensitive":
                         msg = ph["sensitive_notice"]
                     elif itype:
-                        msg = ph["judgment_notice"].format(intent_name=itype.spoken_name)
+                        msg = ph["judgment_notice"].format(intent_name=self.t.inquiry_name[itype.id])
                     if msg:
                         out.append(msg)
                         self._act(sid, "notify", intent.id, said=msg)
@@ -283,7 +293,7 @@ class DialogueManager:
                 # C. 빈칸 질문
                 slot = pick_slot(self.settings.slot_policy, itype, intent, st, c, self.settings.max_questions)
                 if slot:
-                    q = c.slots[slot].question
+                    q = self.t.slot_question[slot]
                     intent.asked_slots.append(slot)
                     st.pending = Pending(kind="slot", slot=slot, intent_idx=idx, text=q)
                     self._act(sid, "ask_slot", intent.id, slot=slot)
@@ -309,12 +319,12 @@ class DialogueManager:
                         if d1.category == d2.category and split:
                             # 담당이 학과 같은 조건으로 갈리면, 업무 이름을 읽어 주기보다 그 칸을 다시 묻는다.
                             slot = split[0]
-                            q = ph["disambiguate_slot"].format(label=c.slots[slot].label, question=c.slots[slot].question)
+                            q = ph["disambiguate_slot"].format(label=self.t.slot_label[slot], question=self.t.slot_question[slot])
                             intent.routing = None  # 답을 받으면 다시 라우팅
                             st.pending = Pending(kind="slot", slot=slot, intent_idx=k, text=q)
                             self._act(sid, "disambiguate", intent.id, slot=slot)
                         else:
-                            labels = [d1.spoken_name, d2.spoken_name]
+                            labels = [self.t.duty_name[d1.id], self.t.duty_name[d2.id]]
                             q = ph["disambiguate"].format(option_a=labels[0], option_b=labels[1])
                             st.pending = Pending(kind="choice", intent_idx=k, options=duty_ids[:2], option_labels=labels, text=q)
                             self._act(sid, "disambiguate", intent.id, options=duty_ids[:2])
@@ -375,12 +385,12 @@ class DialogueManager:
         hid = f"h_{st.call_id}_{len(st.handoff_ids) + 1}"
         r = intent.routing
         top = r.candidates[0]
-        duty_name, staff_name = c.duties[top.duty_id].spoken_name, c.staff[top.staff_id].name
+        duty_name, staff_name = self.t.duty_name[top.duty_id], self._staff_name(top.staff_id)
         if mode == "connect":
             say = ph["handoff_connect"].format(duty_name=duty_name, staff_name=staff_name)
         elif r.ambiguous and len(r.candidates) > 1:
             say = ph["handoff_callback_two"].format(
-                duty_name=duty_name, staff_a=staff_name, staff_b=c.staff[r.candidates[1].staff_id].name
+                duty_name=duty_name, staff_a=staff_name, staff_b=self._staff_name(r.candidates[1].staff_id)
             )
         else:
             say = ph["handoff_callback"].format(duty_name=duty_name, staff_name=staff_name)
@@ -394,6 +404,8 @@ class DialogueManager:
             mode=mode,
             created_at=self.settings.now().isoformat(timespec="seconds"),
         )
+        if st.lang != "ko":
+            translate_card(card, self.llm, self.meter)  # 선생님은 한국어로 읽는다
         self.cards[hid] = card
         st.handoff_ids.append(hid)
         intent.handoff_id = hid

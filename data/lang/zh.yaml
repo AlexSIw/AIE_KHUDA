@@ -1,0 +1,61 @@
+# 중국어(간체) 문장 — 초안. 원어민 검토 필요 (특히 judgment_notice, handoff_* 문장).
+# 한국어 원문: data/phrases.yaml, data/slots.yaml(label·question), inquiry_types.yaml·duty.yaml(spoken_name)
+# 항목이 하나라도 빠지면 서버가 켜지지 않는다.
+phrases:
+  greet: 您好，这里是软件融合学院行政办公室AI咨询。为了转达给负责老师，通话内容会以文字形式记录。请问有什么可以帮您？
+  clarify: 能请您再具体说一下是什么事情吗？
+  offer_after_notice: 如果还有其他问题，需要为您转接负责老师吗？
+  offer_after_procedure: 您的情况是否适用，需要负责老师确认。需要为您转接老师吗？
+  judgment_notice: "{intent_name}的问题需要负责老师确认。为了方便老师处理，我先问您几个问题。"
+  sensitive_notice: 我会直接转达给负责老师。
+  human_ack: 好的，我为您转接负责老师。
+  disambiguate: "请问是关于{option_a}的问题，还是关于{option_b}的问题？"
+  disambiguate_slot: "不同{label}的负责老师不一样。{question}"
+  ask_callback: 现在老师不方便直接接听，我会请老师稍后给您回电。请告诉我您的手机号码。
+  callback_retry: 请您再慢慢说一遍电话号码。
+  handoff_connect: "我现在为您转接负责{duty_name}的{staff_name}老师。您说的内容已经提前发送到老师的屏幕上了。"
+  handoff_callback: "已经转达给负责{duty_name}的{staff_name}老师。老师会在工作时间给您回电。"
+  handoff_callback_two: "已经转达给负责{duty_name}的老师。{staff_a}老师或{staff_b}老师确认后会给您回电。"
+  next_intent: "接下来，我们继续处理您提到的{intent_name}问题。"
+  close: 感谢您的来电，祝您生活愉快。
+  close_no_help: 好的，如果还有其他问题，欢迎随时再来电。
+  fallback_handoff: 抱歉，我没能准确理解您的意思。我会把内容转达给负责老师。
+slots:
+  department: {label: 专业, question: 请问您是哪个专业的学生？}
+  admission_year: {label: 入学年份, question: 请问您是哪一年入学的？}
+  curriculum_year: {label: 适用的培养方案年份, question: 您知道自己适用的是哪一年的培养方案吗？}
+  old_course: {label: 被取消或变更的课程, question: 请问被取消的课程叫什么名字？}
+  target_course: {label: 想用来代替的课程, question: 您有想用来代替认定的课程吗？}
+  expected_graduation: {label: 预计毕业学期, question: 您预计什么时候毕业？}
+  missing_requirement: {label: 担心的毕业要求, question: 您觉得哪项毕业要求可能不够？比如学分、课程或英语。}
+  program: {label: 修课途径, question: 这门课是通过交换生、学分交流，还是其他学校的暑期或冬季学期修的？}
+  course_name: {label: 课程名称, question: 请告诉我课程的名称。}
+  leave_type: {label: 休学类型, question: 是一般休学，还是兵役休学或病假休学？}
+  leave_count: {label: 已休学的学期数, question: 到目前为止您休学了几个学期？}
+  scholarship_name: {label: 奖学金名称, question: 请问是关于哪种奖学金的问题？}
+  semester: {label: 相关学期, question: 请问是哪个学期的事情？}
+  target_major: {label: 希望申请的专业, question: 您想申请哪个专业？}
+  reason_brief: {label: 咨询事由, question: 为了转达给老师，请用一句话说明是什么事情。}
+inquiry_types:
+  leave.period: 休学申请期限和方法
+  leave.eligibility: 能否休学
+  return.procedure: 复学申请方法
+  graduation.deferral: 延期毕业申请方法
+  graduation.eligibility: 能否毕业
+  curriculum.substitution: 替代课程认定
+  credit.recognition: 学分认定
+  scholarship.schedule: 奖学金申请和发放时间
+  scholarship.eligibility: 奖学金资格或未发放
+  certificate.issue: 证明文件办理
+  grade.appeal: 成绩异议
+  major.change: 转专业和多专业申请
+  personal.matter: 个人情况和投诉
+duties:
+  d_academic_status: 学籍
+  d_curriculum_cs: 计算机工程专业培养方案
+  d_curriculum_ai_swc: 人工智能专业和软件融合专业培养方案
+  d_scholarship: 奖学金
+  d_certificate: 证明文件和学生证
+  d_grades: 课程和成绩
+  d_major_change: 转专业和多专业
+  d_complaint: 投诉和个人情况咨询

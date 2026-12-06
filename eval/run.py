@@ -21,7 +21,8 @@ import yaml
 
 from brain.catalog import Catalog
 from brain.config import ROOT, Settings, load_env
-from brain.dialogue import DialogueManager, load_phrases
+from brain.dialogue import DialogueManager
+from brain.lang import load_texts
 from brain.llm import LLMError, Meter, make_llm
 from brain.slot_policy import POLICIES
 
@@ -41,7 +42,7 @@ def load_scenarios(path: str | Path) -> list[dict]:
     return out
 
 
-def run_one(sc, settings, catalog, llm, phrases, student_kind="scripted", student_llm=None, max_turns=14) -> dict:
+def run_one(sc, settings, catalog, llm, texts, student_kind="scripted", student_llm=None, max_turns=14) -> dict:
     s = dataclasses.replace(settings, simulate_now=sc.get("now") or settings.simulate_now or DEFAULT_NOW)
     saved = {k: v.presence for k, v in catalog.staff.items()}
     for sid, p in (sc.get("presence") or {}).items():
@@ -49,7 +50,9 @@ def run_one(sc, settings, catalog, llm, phrases, student_kind="scripted", studen
     error = None
     try:
         clock = [0.0]
-        dm = DialogueManager(s, catalog, llm, phrases=phrases, clock=lambda: clock[0], call_id=f"eval-{sc['id']}")
+        dm = DialogueManager(
+            s, catalog, llm, texts=texts, lang=sc.get("lang", "ko"), clock=lambda: clock[0], call_id=f"eval-{sc['id']}"
+        )
         dm.start()
         if student_kind == "llm":
             student = LLMStudent(sc, catalog, student_llm or llm, Meter())
@@ -97,7 +100,7 @@ def render_report(meta: dict, results: dict[str, dict]) -> str:
     if meta["backend"] == "fake":
         L.append("- **주의: fake 백엔드(키워드 규칙)로 돌린 결과다. 파이프라인 점검용이고 모델 성능이 아니다.**")
     L += ["", "## 정책별 요약", ""]
-    L.append("| 질문 정책 | 잘못 답함 | 결과 정확도 | 셀프 해결률 | 의도 Top-1 | 라우팅 Top-1 | 라우팅 Top-3 | 채움률 | 채움률(알 수 있는 칸) | 평균 질문 수 | 평균 학생 턴 | 슬롯 값 오류 | 한글 외 문자 | LLM 실패/재시도 | understand p50/p95 ms |")
+    L.append("| 질문 정책 | 잘못 답함 | 결과 정확도 | 셀프 해결률 | 의도 Top-1 | 라우팅 Top-1 | 라우팅 Top-3 | 채움률 | 채움률(알 수 있는 칸) | 평균 질문 수 | 평균 학생 턴 | 슬롯 값 오류 | 언어 안 맞는 글자 | LLM 실패/재시도 | understand p50/p95 ms |")
     L.append("|" + "---|" * 15)
     for pol, res in results.items():
         s = res["summary"]
@@ -106,9 +109,22 @@ def render_report(meta: dict, results: dict[str, dict]) -> str:
             f"| {pol} | {s['wrong_answer_count']} | {_fmt(s['outcome_accuracy'], True)} | {_fmt(s['self_solve_rate'], True)} | "
             f"{_fmt(s['intent_top1'], True)} | {_fmt(s['routing_top1'], True)} | {_fmt(s['routing_top3'], True)} | "
             f"{_fmt(s['fill_rate'], True)} | {_fmt(s['fill_rate_obtainable'], True)} | {_fmt(s['questions_mean'])} | "
-            f"{_fmt(s['student_turns_mean'])} | {s['wrong_slot_values_total']} | {len(s['non_hangul_scenarios'])} | "
+            f"{_fmt(s['student_turns_mean'])} | {s['wrong_slot_values_total']} | {len(s['wrong_script_scenarios'])} | "
             f"{s['llm_failures']}/{s['llm_retries']} | {u.get('p50', '-')}/{u.get('p95', '-')} |"
         )
+    L += ["", "## 언어별 요약", ""]
+    L.append("| 질문 정책 | 언어 | 시나리오 | 잘못 답함 | 결과 정확도 | 라우팅 Top-1 | 채움률 | 평균 질문 수 | 언어 안 맞는 글자 |")
+    L.append("|" + "---|" * 9)
+    for pol, res in results.items():
+        for lang in ("ko", "zh", "en"):
+            rows = [r for r in res["rows"] if r["lang"] == lang]
+            if rows:
+                s = summarize(rows)
+                L.append(
+                    f"| {pol} | {lang} | {len(rows)} | {s['wrong_answer_count']} | {_fmt(s['outcome_accuracy'], True)} | "
+                    f"{_fmt(s['routing_top1'], True)} | {_fmt(s['fill_rate'], True)} | {_fmt(s['questions_mean'])} | "
+                    f"{len(s['wrong_script_scenarios'])} |"
+                )
     for pol, res in results.items():
         L += ["", f"## 시나리오별 — `{pol}`", ""]
         L.append("| id | 제목 | 결과 | 맞음 | 잘못 답함 | 인식한 유형 | 인계 | 질문 | 채움률 | 비고 |")
@@ -121,8 +137,8 @@ def render_report(meta: dict, results: dict[str, dict]) -> str:
                 notes.append(r["error"])
             if r["wrong_slot_values"]:
                 notes.append("값 오류: " + ", ".join(f"{w['slot']}={w['got']}" for w in r["wrong_slot_values"]))
-            if r["non_hangul"]:
-                notes.append("한글 외 문자: " + "".join(r["non_hangul"][:10]))
+            if r["wrong_script"]:
+                notes.append("언어 안 맞는 글자: " + "".join(r["wrong_script"][:10]))
             if r["llm_failures"]:
                 notes.append(f"LLM 실패 {r['llm_failures']}")
             L.append(
@@ -165,7 +181,7 @@ def main(argv: list[str] | None = None) -> int:
         settings.llm_model = a.model
     catalog = Catalog.load(settings.data_dir)
     llm = make_llm(settings, catalog)
-    phrases = load_phrases(settings)
+    texts = load_texts(settings, catalog)
     student_llm = None
     if a.student == "llm":
         if settings.llm_backend == "fake":
@@ -193,7 +209,7 @@ def main(argv: list[str] | None = None) -> int:
         s_pol = dataclasses.replace(settings, slot_policy=pol)
         rows = []
         for sc in scenarios:
-            r = run_one(sc, s_pol, catalog, llm, phrases, a.student, student_llm, a.max_turns)
+            r = run_one(sc, s_pol, catalog, llm, texts, a.student, student_llm, a.max_turns)
             rows.append(r)
             flag = "!" if (r["wrong_answer"] or not r["outcome_ok"]) else " "
             print(f"[{pol}] {flag} {sc['id']:4} {r['outcome'] or '-':11} 질문 {r['questions']} 인계 {[c['to'] for c in r['cards']]}")

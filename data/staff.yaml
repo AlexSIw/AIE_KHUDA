@@ -3,25 +3,31 @@
 staff:
   - id: s01
     name: 김민지
+    name_en: Kim Minji      # 중국어·영어 통화에서 부르는 이름
     extension: "2101"
     presence: 재실        # 재실 | 통화중 | 부재
   - id: s02
     name: 이서준
+    name_en: Lee Seojun
     extension: "2102"
     presence: 재실
   - id: s03
     name: 박하은
+    name_en: Park Haeun
     extension: "2103"
     presence: 부재
   - id: s04
     name: 최도윤
+    name_en: Choi Doyun
     extension: "2104"
     presence: 재실
   - id: s05
     name: 정수아
+    name_en: Jung Sua
     extension: "2105"
     presence: 통화중
   - id: s06
     name: 한지호
+    name_en: Han Jiho
     extension: "2100"
     presence: 재실

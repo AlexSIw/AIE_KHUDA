@@ -51,6 +51,7 @@ class Staff:
     name: str
     extension: str
     presence: str = "재실"  # 재실 | 통화중 | 부재
+    name_en: str = ""  # 중국어·영어 통화에서 부르는 이름
 
 
 @dataclass
@@ -147,7 +148,7 @@ class Catalog:
             for v in read("duty.yaml")["duties"]
         }
         staff = {
-            v["id"]: Staff(id=v["id"], name=v["name"], extension=str(v["extension"]), presence=v.get("presence", "재실"))
+            v["id"]: Staff(id=v["id"], name=v["name"], extension=str(v["extension"]), presence=v.get("presence", "재실"), name_en=v.get("name_en", ""))
             for v in read("staff.yaml")["staff"]
         }
         chunks = {

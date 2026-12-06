@@ -1,0 +1,102 @@
+# 중국어·영어 통화 시나리오. 형식은 v1.yaml과 같고, lang으로 통화 언어를 정한다.
+# replies: 봇이 그 칸을 물으면 할 말 (중국어·영어 시나리오는 아는 칸마다 적는다)
+scenarios:
+  - id: Z01
+    lang: zh
+    title: (中文) 휴학 신청 기간 — 셀프 해결
+    opening: 休学申请到什么时候截止？
+    facts: {phone: 010-8888-0001}
+    accept_offer: false
+    expect: {intents: [leave.period], outcome: self_solved}
+
+  - id: Z02
+    lang: zh
+    title: (中文) 졸업유예 — 답 들은 뒤 연결 요청
+    opening: 我想申请延期毕业，应该怎么办？
+    facts: {department: 컴퓨터공학과, admission_year: "2021", phone: 010-8888-0002}
+    replies: {department: 我是计算机工程专业的。, admission_year: 我是2021年入学的。}
+    accept_offer: true
+    expect: {intents: [graduation.deferral], outcome: handoff, duties: [d_curriculum_cs]}
+
+  - id: Z03
+    lang: zh
+    title: (中文) 대체 과목 — 학과·학번을 첫 마디에
+    opening: 我是计算机工程专业22级的，数据结构这门必修课被取消了，可以用别的课代替吗？
+    facts: {department: 컴퓨터공학과, admission_year: "2022", phone: 010-8888-0003}
+    replies: {old_course: 数据结构。, target_course: 我想用算法课代替。}
+    doesnt_know: [curriculum_year]
+    expect: {intents: [curriculum.substitution], outcome: handoff, duties: [d_curriculum_cs]}
+
+  - id: Z04
+    lang: zh
+    title: (中文) 장학금 미지급
+    opening: 上学期的奖学金还没到账。
+    facts: {admission_year: "2023", phone: 010-8888-0004}
+    replies: {scholarship_name: 成绩优秀奖学金。, semester: 2026年第二学期。, admission_year: 我是23级的。}
+    expect: {intents: [scholarship.eligibility], outcome: handoff, duties: [d_scholarship]}
+
+  - id: Z05
+    lang: zh
+    title: (中文) 성적 이의 — 담당 통화중이라 콜백, 번호를 한자로
+    opening: 我觉得我的成绩好像有问题。
+    facts: {phone: 010-8888-0005}
+    replies: {callback: 我的电话是零一零 八八八八 零零零五。}
+    expect: {intents: [grade.appeal], outcome: handoff, duties: [d_grades]}
+
+  - id: Z06
+    lang: zh
+    title: (中文) 선생님 직접 통화 요청
+    opening: 我想直接跟老师通话。
+    clarification: 是奖学金还没到账的事情。
+    facts: {phone: 010-8888-0006}
+    expect: {intents: [scholarship.eligibility], outcome: handoff, duties: [d_scholarship]}
+
+  - id: E01
+    lang: en
+    title: (English) 휴학 신청 기간 — 셀프 해결
+    opening: When is the deadline to apply for a leave of absence?
+    facts: {phone: 010-9999-0001}
+    accept_offer: false
+    expect: {intents: [leave.period], outcome: self_solved}
+
+  - id: E02
+    lang: en
+    title: (English) 졸업유예 — 연결 요청, 담당 부재라 콜백
+    opening: I want to defer my graduation. How do I apply?
+    facts: {department: 인공지능학과, admission_year: "2021", phone: 010-9999-0002}
+    replies: {department: I'm in the artificial intelligence department., admission_year: I started in 2021.}
+    accept_offer: true
+    expect: {intents: [graduation.deferral], outcome: handoff, duties: [d_curriculum_ai_swc]}
+
+  - id: E03
+    lang: en
+    title: (English) 대체 과목 — 학과·학번을 첫 마디에
+    opening: I'm a computer engineering student, class of 2022. Operating Systems was removed from the required courses. Can another course count instead?
+    facts: {department: 컴퓨터공학과, admission_year: "2022", phone: 010-9999-0003}
+    replies: {old_course: Operating Systems., target_course: Systems Programming.}
+    doesnt_know: [curriculum_year]
+    expect: {intents: [curriculum.substitution], outcome: handoff, duties: [d_curriculum_cs]}
+
+  - id: E04
+    lang: en
+    title: (English) 교환학생 학점 인정
+    opening: Can the courses I took abroad count toward my major?
+    facts: {department: 소프트웨어융합학과, program: 교환학생, admission_year: "2022", phone: 010-9999-0004}
+    replies: {department: Software convergence., program: Through an exchange program., course_name: Machine Learning., admission_year: I started in 2022.}
+    expect: {intents: [credit.recognition], outcome: handoff, duties: [d_curriculum_ai_swc]}
+
+  - id: E05
+    lang: en
+    title: (English) 성적 이의 — 콜백, 번호를 영어 단어로
+    opening: I think my grade is wrong.
+    facts: {phone: 010-9999-0005}
+    replies: {callback: "oh one oh, nine nine nine nine, zero zero zero five"}
+    expect: {intents: [grade.appeal], outcome: handoff, duties: [d_grades]}
+
+  - id: E06
+    lang: en
+    title: (English) 직원 직접 통화 요청
+    opening: I'd like to speak to a staff member directly.
+    clarification: It's about my scholarship. It hasn't been paid yet.
+    facts: {phone: 010-9999-0006}
+    expect: {intents: [scholarship.eligibility], outcome: handoff, duties: [d_scholarship]}

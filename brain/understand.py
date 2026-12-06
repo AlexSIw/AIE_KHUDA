@@ -15,6 +15,7 @@ from .state import CallState
 
 PROMPTS = Path(__file__).parent / "prompts"
 HISTORY_TURNS = 14
+LANG_NAMES = {"ko": "한국어", "zh": "중국어", "en": "영어"}
 
 
 def load_prompt(name: str) -> str:
@@ -47,7 +48,7 @@ class Understander:
 
     def user_message(self, state: CallState) -> str:
         c = self.catalog
-        lines = ["## 지금까지 파악한 것"]
+        lines = [f"## 통화 언어: {LANG_NAMES[state.lang]}", "", "## 지금까지 파악한 것"]
         known = [i.id for i in state.intents if i.id]
         lines.append(f"문의 유형: {', '.join(known) if known else '아직 없음'}")
         filled = [f"{k}={v.value} ({','.join(v.evidence)})" for k, v in state.slots.items() if v.status == "filled"]
@@ -103,11 +104,14 @@ class Understander:
             norm = c.normalize_slot(sv.slot, sv.value)
             if norm is None:
                 continue
-            ev = self._support(sv.slot, sv.value, norm, sv.evidence_turn, student, latest_id)
+            if state.lang == "ko":
+                ev, quote = self._support(sv.slot, sv.value, norm, sv.evidence_turn, student, latest_id), None
+            else:
+                ev, quote = self._support_quote(sv.slot, norm, sv.quote, sv.evidence_turn, student, latest_id), sv.quote.strip()
             if ev is None:
                 out.dropped.append({"slot": sv.slot, "value": sv.value, "reason": "근거 발화에서 찾지 못함"})
                 continue
-            out.slot_values.append((sv.slot, norm, ev))
+            out.slot_values.append((sv.slot, norm, ev, quote))
         for us in u.unknown_slots:
             if us.slot in c.slots:
                 ev = us.evidence_turn if us.evidence_turn in student else latest_id
@@ -136,10 +140,25 @@ class Understander:
         return None
 
 
+    @staticmethod
+    def _support_quote(slot: str, norm: str, quote: str, ev: str, student: dict[str, str], latest_id: str) -> str | None:
+        """중국어·영어 통화: 값은 한국어로 바뀌어 있으니, 학생 말 원문(quote)이 실제 발화에 있는지 본다."""
+        q = textnorm.compact(quote).lower()
+        if not q:
+            return None
+        if slot in ("admission_year", "curriculum_year") and norm[2:] not in q:
+            return None  # "22级"·"2022"처럼 연도 숫자가 원문에 있어야 한다
+        order = ([ev] if ev in student else []) + [latest_id] + [tid for tid in reversed(list(student)) if tid not in (ev, latest_id)]
+        for tid in order:
+            if q in textnorm.compact(student[tid]).lower():
+                return tid
+        return None
+
+
 class CleanUnderstanding:
     def __init__(self, intents, offer_reply, option_choice, wants_human, wants_end):
         self.intents: list[str] = intents
-        self.slot_values: list[tuple[str, str, str]] = []  # (slot, 정규화 값, 근거 발화 id)
+        self.slot_values: list[tuple[str, str, str, str | None]] = []  # (slot, 정규화 값, 근거 발화 id, 원문)
         self.unknown_slots: list[tuple[str, str]] = []
         self.offer_reply: str = offer_reply
         self.option_choice: int | None = option_choice

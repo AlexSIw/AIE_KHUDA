@@ -19,6 +19,7 @@ class SlotValue(BaseModel):
     value: str | None = None
     status: Literal["filled", "unknown"] = "filled"
     evidence: list[str] = Field(default_factory=list)
+    quote: str | None = None  # 중국어·영어 통화에서 학생이 실제로 한 말 (값은 한국어)
 
 
 class Pending(BaseModel):
@@ -72,6 +73,7 @@ class Action(BaseModel):
 class CallState(BaseModel):
     call_id: str
     started_at: str
+    lang: Literal["ko", "zh", "en"] = "ko"  # 통화 시작 때 고른 언어
     phase: Phase = "greet"
     turns: list[Turn] = Field(default_factory=list)
     intents: list[IntentState] = Field(default_factory=list)

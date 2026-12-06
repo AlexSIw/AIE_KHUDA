@@ -6,9 +6,12 @@
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 from . import textnorm
 from .catalog import Catalog, InquiryType
+from .llm import LLMClient, LLMError, Meter
+from .schemas import Translation, translation_schema
 from .state import CallState, IntentState, Routing
 
 _EMPTY = "\x00"
@@ -69,7 +72,7 @@ def build_card(
         sv = state.slots.get(spec.name)
         if sv and sv.status == "filled" and sv.value:
             confirmed.append(
-                {"slot": spec.name, "label": sd.label, "value": catalog.display_value(spec.name, sv.value), "evidence": sv.evidence}
+                {"slot": spec.name, "label": sd.label, "value": catalog.display_value(spec.name, sv.value), "evidence": sv.evidence, "quote": sv.quote}
             )
         elif spec.for_resolution:
             reason = "학생이 모름" if sv and sv.status == "unknown" else "묻지 않음"
@@ -117,6 +120,7 @@ def build_card(
     return {
         "id": handoff_id,
         "call_id": state.call_id,
+        "lang": state.lang,
         "created_at": created_at,
         "intent": intent.id,
         "intent_name": itype.name if itype else "유형 미분류",
@@ -135,3 +139,27 @@ def build_card(
         "callback": callback,
         "routing": {"score": primary.score, "reason": primary.reason, "method": routing.method},
     }
+
+
+def translate_card(card: dict, llm: LLMClient, meter: Meter | None = None) -> None:
+    """중국어·영어 통화: 학생 말과 봇이 한 말에 한국어 기계 번역(`ko`)을 붙인다. 실패하면 원문만 둔다."""
+    items = card["student_utterances"] + card["bot_said"]
+    if not items:
+        return
+    ids = [str(i) for i in range(len(items))]
+    system = (Path(__file__).parent / "prompts" / "translate_system.md").read_text(encoding="utf-8")
+    msgs = [
+        {"role": "system", "content": system},
+        {"role": "user", "content": "\n".join(f"[{i}] {x['text']}" for i, x in zip(ids, items))},
+    ]
+    try:
+        out = llm.chat_json(
+            "translate", msgs, "translation", translation_schema(ids), Translation, context={"items": items}, meter=meter
+        )
+    except LLMError:
+        card["translation_failed"] = True
+        return
+    ko = {t.id: t.ko.strip() for t in out.items}
+    for i, x in zip(ids, items):
+        if ko.get(i):
+            x["ko"] = ko[i]

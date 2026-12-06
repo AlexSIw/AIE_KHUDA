@@ -28,13 +28,17 @@ FREE_TEXT_SLOTS = {
 }
 
 
+# 중국어·영어 통화에서 fake가 하는 답 (근거 문서 첫 문장을 번역할 수 없으니 고정 문장)
+CANNED_ANSWER = {"zh": "具体时间和方法请参考学校网站上的通知。", "en": "Please check the notice on the school website for the exact dates and steps."}
+
+
 def _keyword_hit(keyword: str, text: str) -> tuple[int, int] | None:
     """키워드가 (띄어쓰기·사이 낱말을 무시하고) 순서대로 나오면 (길이, 위치)."""
-    flat = textnorm.compact(text)
-    k = textnorm.compact(keyword)
+    flat = textnorm.compact(text).lower()
+    k = textnorm.compact(keyword).lower()
     if k in flat:
         return len(k), flat.find(k)
-    parts = keyword.split()
+    parts = keyword.lower().split()
     if len(parts) < 2:
         return None
     pos, start = 0, None
@@ -61,7 +65,7 @@ class FakeLLM(LLMClient):
             if meter:
                 meter.add(CallRecord(task=task, latency_ms=0.0, ok=False, attempts=2, error="forced"))
             raise LLMOutputError("forced failure")
-        handler = {"understand": self._understand, "answer": self._answer, "rerank": self._rerank}[task]
+        handler = {"understand": self._understand, "answer": self._answer, "rerank": self._rerank, "translate": self._translate}[task]
         out: BaseModel = model_cls.model_validate(handler(context or {}))
         if meter:
             meter.add(CallRecord(task=task, latency_ms=(time.perf_counter() - t0) * 1000, ok=True, attempts=1))
@@ -88,11 +92,11 @@ class FakeLLM(LLMClient):
 
         def add(slot: str, value: str | None) -> None:
             if value:
-                vals.append({"slot": slot, "value": value, "evidence_turn": sid})
+                vals.append({"slot": slot, "value": value, "evidence_turn": sid, "quote": text})
 
         dept = c.slots["department"]
         add("department", textnorm.match_canonical(text, dept.values, dept.aliases))
-        m = re.search(r"(\d{2,4}|[일이삼사오육칠팔구십]+)\s*학번", text)
+        m = re.search(r"(\d{2,4}|[일이삼사오육칠팔구십]+)\s*(학번|级)|class of \d{4}", text, re.I)
         if m:
             add("admission_year", textnorm.normalize_year(m.group()))
         elif p.kind == "slot" and p.slot == "admission_year":
@@ -136,8 +140,13 @@ class FakeLLM(LLMClient):
     def _answer(self, ctx: dict) -> dict:
         chunks = ctx["chunks"]
         first = chunks[0]
+        if ctx.get("lang") in CANNED_ANSWER:
+            return {"grounded": True, "used": [first.id], "needs_personal_judgment": False, "say": CANNED_ANSWER[ctx["lang"]]}
         sentences = re.split(r"(?<=다\.)\s+", first.text)
         return {"grounded": True, "used": [first.id], "needs_personal_judgment": False, "say": " ".join(sentences[:2])}
+
+    def _translate(self, ctx: dict) -> dict:
+        return {"items": [{"id": str(i), "ko": f"(번역) {x['text']}"} for i, x in enumerate(ctx["items"])]}
 
     def _rerank(self, ctx: dict) -> dict:
         duties = ctx["duties"]

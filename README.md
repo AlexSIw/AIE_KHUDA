@@ -16,15 +16,16 @@ brain/      대화 두뇌 (전화와 무관: handle(text) → 응답)
   router.py       업무분장표 = 라우팅 DB. 업무 범주·학과 조건 + BM25 → (유형 모를 때) LLM 재순위
   answer.py       공지형·절차형만 근거 문서로 답함. 문서에 없는 날짜·숫자는 코드가 거절
   handoff.py      인계 카드 (확인됨/미확인, 학생 발화, 봇이 한 말, 근거 발화 ID)
+  lang.py         통화 언어별 고정 문장 (한국어·중국어·영어)
   llm.py          Ollama(네이티브) / OpenAI 호환(vLLM·외부 API) 어댑터, JSON 스키마 강제 + 1회 재시도
   fake_llm.py     키워드 규칙 가짜 LLM (테스트·화면 확인용)
 server/     FastAPI + SQLite + WebSocket
 web/        학생 데모 통화 페이지(/), 선생님 화면(/teacher)
-data/       업무분장·문의 유형·슬롯·근거 문서·고정 문장(phrases.yaml)·평가 시나리오 30개
+data/       업무분장·문의 유형·슬롯·근거 문서·고정 문장(phrases.yaml, lang/)·평가 시나리오 42개
 eval/       시나리오 평가 (학생 시뮬레이터, 지표, 정책 비교), seraph/eval.sbatch
 ```
 
-판단형 문의에서 봇이 하는 말은 모두 `data/phrases.yaml`의 고정 문장입니다. 답해도 되는 범위(`answer_class`)는 LLM이 아니라 `data/inquiry_types.yaml`이 정합니다.
+판단형 문의에서 봇이 하는 말은 모두 고정 문장입니다 (한국어 `data/phrases.yaml`, 중국어·영어 `data/lang/`). 답해도 되는 범위(`answer_class`)는 LLM이 아니라 `data/inquiry_types.yaml`이 정합니다.
 
 ## 실행 (집 PC + Ollama)
 
@@ -65,7 +66,7 @@ uvicorn server.main:app --port 8000
 
 인계 카드는 선생님 탭에 바로 뜹니다.
 
-**5. 실제 모델로 시나리오 30개 평가**
+**5. 실제 모델로 시나리오 42개 평가** (한국어 30 + 중국어·영어 12)
 
 ```bash
 python -m eval.run
@@ -86,7 +87,7 @@ python -m eval.run
 ## 평가
 
 ```bash
-python -m eval.run                                              # .env 설정으로 30개 시나리오
+python -m eval.run                                              # .env 설정으로 42개 시나리오
 python -m eval.run --policies none,routing_only,scored,all_required   # 질문 정책 비교
 python -m eval.run --only J01,M03 -v                            # 대화 내용까지 출력
 ```
@@ -97,11 +98,22 @@ python -m eval.run --only J01,M03 -v                            # 대화 내용�
 
 테스트: `pytest` (fake 백엔드, GPU·네트워크 불필요).
 
+## 언어 (한국어·중국어·영어)
+
+통화를 시작할 때 언어를 고릅니다. 데모 페이지에서는 **새 통화** 옆 목록이고, 실제 전화에서는 ARS 첫 메뉴("中文请按2, for English press 3")가 이 자리에 들어갑니다. API로는 `POST /api/calls {"lang": "zh"}` (`ko`·`zh`·`en`, 기본 `ko`)입니다.
+
+- **모델은 하나**: 세 언어 모두 같은 모델(Gemma 4 12B)이 처리합니다. 언어별 모델 설정은 없습니다.
+- **봇이 하는 말**: 중국어·영어 고정 문장은 `data/lang/zh.yaml`, `data/lang/en.yaml`에 있습니다. **초안이라 원어민 검토가 필요합니다.** 한국어에 있는 항목이 하나라도 빠지면 서버가 켜지지 않습니다.
+- **모은 정보는 한국어로**: "计算机系 22级"이라고 해도 슬롯 값은 `컴퓨터공학과`, `2022`로 저장하고, 학생이 한 말 원문을 같이 남깁니다. 원문이 실제 학생 발화에 없으면 값을 버립니다.
+- **선생님 카드는 한국어**: 카드에 언어 배지가 붙고, 학생 발화와 봇이 한 말 밑에 한국어 기계 번역이 달립니다 (인계 때 LLM 1회 호출). 번역이 실패해도 인계는 됩니다.
+- **답변**: 공지형·절차형은 한국어 근거 문서를 보고 학생의 언어로 답합니다. 문서에 없는 날짜·숫자 검사는 `3月2日`, `March 2` 같은 형식도 읽습니다.
+- 중국어·영어 통화도 같은 담당 선생님께 갑니다 (따로 받는 사람 없음).
+
 ## 모델 선택
 
 - 기본값: 집 PC에서 이미 쓰고 있는 Gemma 4 12B (Ollama). 4bit 가중치 약 7~8GB + KV 캐시 8K가 12GB에 들어갑니다.
 - 비교 기준: v0.2의 Qwen3-8B AWQ (vLLM, `deploy/.env.demo.example`).
-- 최종 선택은 같은 시나리오 평가의 "잘못 답함 0" + 지연으로 정합니다. 아직 실제 모델로 돌린 결과는 없습니다.
+- 최종 선택은 같은 시나리오 평가의 "잘못 답함 0" + 지연으로 정합니다. 보고서의 "언어별 요약"으로 중국어·영어도 따로 봅니다. 아직 실제 모델로 돌린 결과는 없습니다.
 
 ## v0.2 문서와 다르게 한 것
 
@@ -113,5 +125,5 @@ python -m eval.run --only J01,M03 -v                            # 대화 내용�
 ## 한계
 
 - 실제 LLM으로 평가하지 않았습니다 (이 저장소의 수치는 fake 백엔드).
-- 시나리오 30개는 직접 만든 것이라 실제 학생 말투와 다를 수 있습니다. `--student llm`으로 LLM 학생 시뮬레이터도 돌릴 수 있습니다.
+- 시나리오 42개는 직접 만든 것이라 실제 학생 말투와 다를 수 있습니다. `--student llm`으로 LLM 학생 시뮬레이터도 돌릴 수 있습니다.
 - 통화 기록은 `RETENTION_DAYS`가 지나면 서버 시작 시 삭제됩니다. 실제 학생 정보는 로컬 프로필에서만 다룹니다.

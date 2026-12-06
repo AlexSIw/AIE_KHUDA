@@ -21,7 +21,8 @@ from pydantic import BaseModel
 
 from brain.catalog import Catalog
 from brain.config import ROOT, Settings, load_env
-from brain.dialogue import DialogueManager, load_phrases
+from brain.dialogue import DialogueManager
+from brain.lang import LANGS, load_texts
 from brain.llm import LLMClient, make_llm
 from brain.state import CallState
 
@@ -35,6 +36,10 @@ PRESENCES = ("재실", "통화중", "부재")
 
 class TurnIn(BaseModel):
     text: str
+
+
+class StartIn(BaseModel):
+    lang: str = "ko"
 
 
 class PresenceIn(BaseModel):
@@ -63,7 +68,7 @@ def create_app(settings: Settings | None = None, catalog: Catalog | None = None,
         settings = Settings.from_env()
     catalog = catalog or Catalog.load(settings.data_dir)
     llm = llm or make_llm(settings, catalog)
-    phrases = load_phrases(settings)
+    texts = load_texts(settings, catalog)
     store = Store(settings.db_path)
     for sid, p in store.presences().items():
         if sid in catalog.staff:
@@ -100,7 +105,7 @@ def create_app(settings: Settings | None = None, catalog: Catalog | None = None,
         if not raw:
             raise HTTPException(404, "통화를 찾을 수 없습니다")
         state = CallState.model_validate_json(raw)
-        dm = DialogueManager(settings, catalog, llm, phrases=phrases, on_event=on_event, state=state)
+        dm = DialogueManager(settings, catalog, llm, texts=texts, on_event=on_event, state=state)
         for h in store.list_handoffs():
             if h["card"]["call_id"] == call_id:
                 dm.cards[h["card"]["id"]] = h["card"]
@@ -156,8 +161,11 @@ def create_app(settings: Settings | None = None, catalog: Catalog | None = None,
 
     # ---- 통화 -------------------------------------------------------------
     @app.post("/api/calls")
-    def start_call():
-        dm = DialogueManager(settings, catalog, llm, phrases=phrases, on_event=on_event)
+    def start_call(body: StartIn | None = None):
+        lang = body.lang if body else "ko"
+        if lang not in LANGS:
+            raise HTTPException(400, f"언어는 {', '.join(LANGS)} 중 하나")
+        dm = DialogueManager(settings, catalog, llm, texts=texts, lang=lang, on_event=on_event)
         calls[dm.state.call_id] = dm
         call_locks[dm.state.call_id] = threading.Lock()
         store.start_call(dm.state.call_id, dm.state.started_at, settings.llm_backend)

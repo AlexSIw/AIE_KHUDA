@@ -7,8 +7,9 @@ import pytest
 
 from brain.catalog import Catalog
 from brain.config import ROOT, Settings
-from brain.dialogue import DialogueManager, load_phrases
+from brain.dialogue import DialogueManager
 from brain.fake_llm import FakeLLM
+from brain.lang import load_texts
 
 MONDAY_MORNING = "2026-12-07T10:30"  # 업무시간
 SATURDAY = "2026-12-12T11:00"  # 업무시간 밖
@@ -45,12 +46,12 @@ def llm(settings, catalog) -> FakeLLM:
 
 @pytest.fixture
 def make_dm(settings, catalog, llm):
-    phrases = load_phrases(settings)
+    texts = load_texts(settings, catalog)
 
-    def _make(**overrides) -> DialogueManager:
+    def _make(lang: str = "ko", **overrides) -> DialogueManager:
         s = dataclasses.replace(settings, **overrides) if overrides else settings
         events: list[tuple[str, dict]] = []
-        dm = DialogueManager(s, catalog, llm, phrases=phrases, on_event=lambda k, p: events.append((k, p)), call_id="t")
+        dm = DialogueManager(s, catalog, llm, texts=texts, lang=lang, on_event=lambda k, p: events.append((k, p)), call_id="t")
         dm.events = events  # type: ignore[attr-defined]
         dm.start()
         return dm

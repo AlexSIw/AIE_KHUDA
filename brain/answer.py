@@ -15,14 +15,19 @@ from .schemas import AnswerDraft, answer_schema
 from .state import CallState, IntentState
 
 
+ANSWER_LANG = {"ko": "한국어", "zh": "중국어 (간체)", "en": "영어"}
+_MONTHS = "january february march april may june july august september october november december".split()
+_DATE = r"(\d{1,2})\s*[월月]\s*(\d{1,2})\s*[일日号]"
+_EN_DATE = r"\b(" + "|".join(_MONTHS) + r")\s+(\d{1,2})(?:st|nd|rd|th)?\b"
+
+
 def unsupported_numbers(say: str, chunks: list[Chunk]) -> list[str]:
-    """say에 나온 날짜·숫자 중 근거 문서에 없는 것."""
+    """say에 나온 날짜·숫자 중 근거 문서에 없는 것. 근거 문서는 한국어("3월 4일")라 날짜를 그 꼴로 맞춰 본다."""
     src = textnorm.compact(" ".join(c.text for c in chunks))
-    bad = []
-    for m, d in re.findall(r"(\d{1,2})\s*월\s*(\d{1,2})\s*일", say):
-        if f"{m}월{d}일" not in src:
-            bad.append(f"{m}월 {d}일")
-    no_dates = re.sub(r"\d{1,2}\s*월\s*\d{1,2}\s*일", " ", say)
+    dates = [(m, d) for m, d in re.findall(_DATE, say)]
+    dates += [(str(_MONTHS.index(mon.lower()) + 1), d) for mon, d in re.findall(_EN_DATE, say, re.I)]
+    bad = [f"{m}월 {d}일" for m, d in dates if f"{m}월{d}일" not in src]
+    no_dates = re.sub(_EN_DATE, " ", re.sub(_DATE, " ", say), flags=re.I)
     for n in re.findall(r"\d[\d,]*", no_dates):
         n = n.replace(",", "")
         if len(n) >= 2 and n not in src:
@@ -52,7 +57,10 @@ class Answerer:
         docs = "\n\n".join(f"[{c.id}] {c.title}\n{c.text}" for c in chunks)
         msgs = [
             {"role": "system", "content": self.system},
-            {"role": "user", "content": f"## 근거 문서\n{docs}\n\n## 학생 질문 (최근 발화)\n{question}"},
+            {
+                "role": "user",
+                "content": f"## 답변 언어\n{ANSWER_LANG[state.lang]}\n\n## 근거 문서\n{docs}\n\n## 학생 질문 (최근 발화)\n{question}",
+            },
         ]
         ids = [c.id for c in chunks]
         draft = self.llm.chat_json(
@@ -61,7 +69,7 @@ class Answerer:
             "answer",
             answer_schema(ids),
             AnswerDraft,
-            context={"chunks": chunks, "question": question, "itype": itype},
+            context={"chunks": chunks, "question": question, "itype": itype, "lang": state.lang},
             meter=meter,
         )
         draft.used = [u for u in draft.used if u in ids] or (ids[:1] if draft.grounded else [])

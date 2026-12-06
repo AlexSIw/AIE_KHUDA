@@ -1,7 +1,7 @@
 # 슬롯 정의 — 선생님 판단에 필요한 정보 한 칸 (v0.2 §④).
 # question: 봇이 그 칸을 물을 때 읽는 문장 (전화 음성용, 짧게).
 # ask_cost: 묻는 부담 (학생이 모를 수 있으면 높게).
-# values/aliases: 정해진 값이 있으면 정규화에 쓴다.
+# values/aliases: 정해진 값이 있으면 정규화에 쓴다. aliases에는 중국어·영어 표현도 넣는다 (값은 늘 한국어로 저장).
 slots:
   department:
     label: 학과
@@ -9,9 +9,9 @@ slots:
     ask_cost: 1
     values: [컴퓨터공학과, 인공지능학과, 소프트웨어융합학과]
     aliases:
-      컴퓨터공학과: [컴공, 컴퓨터공학, 컴퓨터공학부, 컴과]
-      인공지능학과: [인공지능, AI학과, 에이아이학과]
-      소프트웨어융합학과: [소융, 소프트웨어융합, 소프트웨어학과]
+      컴퓨터공학과: [컴공, 컴퓨터공학, 컴퓨터공학부, 컴과, 计算机工程, 计算机系, 计算机专业, computer engineering, computer science]
+      인공지능학과: [인공지능, AI학과, 에이아이학과, 人工智能, artificial intelligence, AI department]
+      소프트웨어융합학과: [소융, 소프트웨어융합, 소프트웨어학과, 软件融合, software convergence]
   admission_year:
     label: 입학연도
     question: 몇 학번이신가요?
@@ -41,6 +41,11 @@ slots:
     question: 교환학생, 학점교류, 계절학기 중에 어떤 경로로 들으신 과목인가요?
     ask_cost: 1
     values: [교환학생, 학점교류, 타대학 계절학기, 편입 전 이수]
+    aliases:
+      교환학생: [交换生, exchange program, exchange student]
+      학점교류: [学分交流, credit exchange]
+      타대학 계절학기: [暑期学期, 冬季学期, 暑假, 寒假, summer session, winter session, summer school]
+      편입 전 이수: [转学前, before transferring, before I transferred]
   course_name:
     label: 과목명
     question: 어떤 과목인지 과목 이름을 알려주시겠어요?
@@ -50,6 +55,12 @@ slots:
     question: 일반휴학인가요, 군휴학이나 질병휴학인가요?
     ask_cost: 1
     values: [일반휴학, 군휴학, 질병휴학, 창업휴학, 육아휴학]
+    aliases:
+      일반휴학: [一般休学, 普通休学, regular leave, general leave, personal leave]
+      군휴학: [兵役, 服兵役, 入伍, military]
+      질병휴학: [病假, 生病, 疾病, medical, illness, sick]
+      창업휴학: [创业, start-up, startup]
+      육아휴학: [育儿, parental, childcare]
   leave_count:
     label: 지금까지 휴학한 학기 수
     question: 지금까지 휴학을 몇 학기 하셨나요?

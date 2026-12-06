@@ -5,7 +5,7 @@
 | 경로 | 내용 |
 | --- | --- |
 | `GET /`, `GET /teacher` | 학생 데모 통화 페이지, 선생님 화면 |
-| `POST /api/calls`, `.../{id}/turn`, `.../{id}/end` | 통화 시작, 학생 발화 1턴, 통화 종료 |
+| `POST /api/calls`, `.../{id}/turn`, `.../{id}/end` | 통화 시작(`{"lang": "ko"\|"zh"\|"en"}`), 학생 발화 1턴, 통화 종료 |
 | `GET /api/handoffs`, `GET /api/handoffs/{id}` | 인계 카드 목록, 카드 + 대화 기록 |
 | `POST /api/handoffs/{id}/open`, `done`, `feedback` | 확인, 처리 완료(답변을 지식으로 저장 가능), 피드백 |
 | `POST /api/handoffs/{id}/reveal` | 콜백 번호 전체 보기 (감사 기록 남음) |

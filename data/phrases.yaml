@@ -21,5 +21,3 @@ next_intent: "그리고 말씀하신 {intent_name} 문의도 이어서 도와드
 close: 문의해 주셔서 감사합니다. 좋은 하루 보내세요.
 close_no_help: 네, 알겠습니다. 다른 문의가 있으시면 언제든 다시 연락 주세요.
 fallback_handoff: 제가 정확히 이해하지 못했어요. 담당 선생님께 내용을 전달해 둘게요.
-unknown_slot_ack: 네, 괜찮아요. 그 부분은 선생님이 확인하실 거예요.
-bot_said_judgment: "{intent_name}은 담당 선생님 확인이 필요하다고 안내함"

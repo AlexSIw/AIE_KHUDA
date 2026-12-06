@@ -3,6 +3,9 @@ const $ = (id) => document.getElementById(id);
 const MODE_LABEL = { connect: "즉시 연결 (모의)", callback: "콜백" };
 const STATUS_LABEL = { new: "새 카드", opened: "열람", done: "처리 완료" };
 const CLASS_LABEL = { notice: "공지형", procedure: "절차형", judgment: "판단형", sensitive: "민감" };
+const LANG_LABEL = { zh: "中文 통화", en: "English 통화" };
+const langBadge = (card) => (LANG_LABEL[card.lang] ? `<span class="badge lang">${LANG_LABEL[card.lang]}</span>` : "");
+const ko = (x) => (x.ko ? `<div class="tr">→ ${esc(x.ko)} <span class="muted">(기계 번역)</span></div>` : "");
 
 let me = localStorage.getItem("callbot.me") || "";
 let tab = "open";
@@ -58,6 +61,7 @@ async function loadList() {
       <div class="line1">
         <span class="badge ${card.mode}">${MODE_LABEL[card.mode]}</span>
         <span class="badge ${status}">${STATUS_LABEL[status]}</span>
+        ${langBadge(card)}
         <span class="time">${hhmm(card.created_at)}</span>
       </div>
       <div class="who">${esc(card.to.name)} 선생님 · ${esc(card.to.duty_name)}${card.ambiguous ? " 외 1" : ""}</div>
@@ -95,24 +99,26 @@ function renderCard(h) {
       <span class="badge ${c.mode}">${MODE_LABEL[c.mode]}</span>
       <span class="badge ${esc(c.answer_class)}">${CLASS_LABEL[c.answer_class] || ""} · ${esc(c.intent_name)}</span>
       <span class="badge ${h.status}">${STATUS_LABEL[h.status]}</span>
+      ${langBadge(c)}
     </div>
     <div class="card-summary">${esc(c.summary)}</div>
+    ${c.translation_failed ? `<div class="muted">번역에 실패해서 학생 말은 원문만 보입니다.</div>` : ""}
     <div class="muted">접수 ${esc(c.created_at.replace("T", " "))} · 통화 ${esc(c.call_id)}</div>
     ${alt}
 
     <div class="grid2">
       <div>
         <div class="section-title">확인됨</div>
-        <ul class="list-plain">${c.confirmed.length ? c.confirmed.map((s) => `<li><span class="muted">${esc(s.label)}</span> ${esc(s.value)} ${chips(s.evidence)}</li>`).join("") : `<li class="muted">없음</li>`}</ul>
+        <ul class="list-plain">${c.confirmed.length ? c.confirmed.map((s) => `<li><span class="muted">${esc(s.label)}</span> ${esc(s.value)}${s.quote ? ` <span class="muted">("${esc(s.quote)}")</span>` : ""} ${chips(s.evidence)}</li>`).join("") : `<li class="muted">없음</li>`}</ul>
         <div class="section-title">미확인</div>
         <ul class="list-plain">${c.unconfirmed.length ? c.unconfirmed.map((s) => `<li><span class="muted">${esc(s.label)}</span> ${esc(s.reason)}${s.check_first ? `<span class="check-first">← 먼저 확인</span>` : ""} ${chips(s.evidence)}</li>`).join("") : `<li class="muted">없음</li>`}</ul>
         ${cb}
       </div>
       <div>
         <div class="section-title">학생 발화</div>
-        <ul class="list-plain">${c.student_utterances.map((u) => `<li>"${esc(u.text)}" <span class="muted">(${esc(u.at)})</span> ${chips([u.turn])}</li>`).join("")}</ul>
+        <ul class="list-plain">${c.student_utterances.map((u) => `<li>"${esc(u.text)}" <span class="muted">(${esc(u.at)})</span> ${chips([u.turn])}${ko(u)}</li>`).join("")}</ul>
         <div class="section-title">봇이 한 말</div>
-        <ul class="list-plain">${c.bot_said.length ? c.bot_said.map((b) => `<li>${esc(b.text)} ${chips([b.turn])}</li>`).join("") : `<li class="muted">없음</li>`}</ul>
+        <ul class="list-plain">${c.bot_said.length ? c.bot_said.map((b) => `<li>${esc(b.text)} ${chips([b.turn])}${ko(b)}</li>`).join("") : `<li class="muted">없음</li>`}</ul>
         <div class="section-title">참고 규정</div>
         <ul class="list-plain">${c.references.length ? c.references.map((r) => `<li>${esc(r.title)} <span class="muted">· ${esc(r.source)}</span></li>`).join("") : `<li class="muted">없음</li>`}</ul>
         <div class="section-title">라우팅 근거</div>
@@ -174,7 +180,7 @@ function renderCard(h) {
 // ---- 실시간 이벤트 ---------------------------------------------------------
 function toast(card) {
   const t = $("toast");
-  t.innerHTML = `<div class="t1">새 인계 카드 · ${MODE_LABEL[card.mode]}</div>
+  t.innerHTML = `<div class="t1">새 인계 카드 · ${MODE_LABEL[card.mode]} ${langBadge(card)}</div>
     <div>${esc(card.to.name)} 선생님 · ${esc(card.to.duty_name)}</div>
     <div class="muted">${esc(card.summary)}</div>`;
   t.hidden = false;

@@ -30,10 +30,22 @@ def say_value(slot: str, v: str) -> str:
     return f"{v}{'이요' if has_batchim(v) else '요'}"
 
 
+# 통화 언어별로 학생이 하는 정해진 말
+CANNED = {
+    "ko": {"dont_know": "잘 모르겠어요", "accept": "네, 선생님 연결해 주세요", "decline": "아니요, 괜찮아요. 감사합니다",
+           "callback": "{phone}로 연락 주세요", "no_phone": "번호는 좀 그래요", "first": "첫 번째요", "yes": "네"},
+    "zh": {"dont_know": "我不知道。", "accept": "好的，麻烦帮我转接老师。", "decline": "不用了，谢谢。",
+           "callback": "我的电话是{phone}。", "no_phone": "电话号码不太方便给。", "first": "第一个。", "yes": "好的。"},
+    "en": {"dont_know": "I'm not sure.", "accept": "Yes, please connect me.", "decline": "No, that's all. Thanks.",
+           "callback": "My number is {phone}.", "no_phone": "I'd rather not give my number.", "first": "The first one.", "yes": "Yes."},
+}
+
+
 class ScriptedStudent:
     def __init__(self, sc: dict, catalog: Catalog):
         self.sc = sc
         self.catalog = catalog
+        self.say = CANNED[sc.get("lang", "ko")]
         self.facts: dict = {k: str(v) for k, v in (sc.get("facts") or {}).items()}
         self.dont_know = set(sc.get("doesnt_know") or [])
         self.replies: dict = sc.get("replies") or {}
@@ -50,10 +62,12 @@ class ScriptedStudent:
             if slot in self.replies:
                 return self.replies[slot]
             if slot in self.dont_know or slot not in self.facts:
-                return "잘 모르겠어요"
+                return self.say["dont_know"]
+            if self.sc.get("lang", "ko") != "ko":
+                return self.facts[slot]  # 중국어·영어 시나리오는 replies에 자연스러운 답을 적는다
             return say_value(slot, self.facts[slot])
         if kind == "offer":
-            return "네, 선생님 연결해 주세요" if self.sc.get("accept_offer") else "아니요, 괜찮아요. 감사합니다"
+            return self.say["accept"] if self.sc.get("accept_offer") else self.say["decline"]
         if kind == "choice":
             options = expecting.get("options") or []
             want = [
@@ -69,13 +83,15 @@ class ScriptedStudent:
             for label in options:
                 if dept and dept in label:
                     return f"{dept} 쪽이요"
-            return "첫 번째요"
+            return self.say["first"]
         if kind == "callback":
+            if "callback" in self.replies:
+                return self.replies["callback"]
             phone = self.facts.get("phone")
-            return f"{phone}로 연락 주세요" if phone else "번호는 좀 그래요"
+            return self.say["callback"].format(phone=phone) if phone else self.say["no_phone"]
         if kind == "clarify":
-            return self.sc.get("clarification") or "잘 모르겠어요"
-        return "네"
+            return self.sc.get("clarification") or self.say["dont_know"]
+        return self.say["yes"]
 
 
 class LLMStudent:
@@ -94,6 +110,8 @@ class LLMStudent:
     def _persona(sc: dict, catalog: Catalog) -> str:
         facts = sc.get("facts") or {}
         lines = [f"- 문의하려는 것: {sc.get('goal', sc['title'])}", f"- 첫 마디(이미 말함): {sc['opening']}"]
+        if sc.get("lang", "ko") != "ko":
+            lines.append(f"- 쓰는 언어: {'중국어' if sc['lang'] == 'zh' else '영어'} (끝까지 이 언어로만 말한다)")
         for k, v in facts.items():
             label = "연락처" if k == "phone" else catalog.slots[k].label if k in catalog.slots else k
             lines.append(f"- {label}: {v}")
