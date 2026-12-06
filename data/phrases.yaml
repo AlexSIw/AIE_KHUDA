@@ -1,0 +1,25 @@
+# 봇이 읽는 고정 문장. 판단형 문의에서 봇이 하는 말은 전부 여기서 나온다 (LLM이 결론을 지어내지 못하게).
+# {placeholder}는 코드에서 채운다.
+greet: >-
+  안녕하세요, 소프트웨어융합대학 행정실 AI 상담입니다.
+  통화 내용은 담당 선생님께 전달하기 위해 텍스트로 기록됩니다.
+  무엇을 도와드릴까요?
+clarify: 어떤 일로 연락하셨는지 조금만 더 자세히 말씀해 주시겠어요?
+offer_after_notice: 더 궁금하신 점이 있으면 담당 선생님께 연결해 드릴까요?
+offer_after_procedure: 본인 상황에 해당되는지는 담당 선생님 확인이 필요해요. 선생님께 연결해 드릴까요?
+judgment_notice: "{intent_name} 문의는 담당 선생님 확인이 필요해요. 선생님이 바로 보실 수 있게 몇 가지만 여쭤볼게요."
+sensitive_notice: 담당 선생님께 바로 전달해 드릴게요.
+human_ack: 네, 담당 선생님께 연결해 드릴게요.
+disambiguate: "{option_a} 쪽 문의인가요, {option_b} 쪽 문의인가요?"
+disambiguate_slot: "담당 선생님이 {label}마다 달라서요. {question}"
+ask_callback: 지금은 선생님이 바로 받기 어려워서, 선생님이 다시 전화드리도록 남겨 둘게요. 연락받으실 휴대폰 번호를 말씀해 주시겠어요?
+callback_retry: 번호를 다시 한 번 천천히 말씀해 주시겠어요?
+handoff_connect: "{duty_name} 담당 {staff_name} 선생님께 연결해 드릴게요. 말씀하신 내용은 선생님 화면에 미리 전달해 두었어요."
+handoff_callback: "{duty_name} 담당 {staff_name} 선생님께 전달해 두었어요. 업무 시간에 선생님이 다시 전화드릴 거예요."
+handoff_callback_two: "{duty_name} 담당 선생님께 전달해 두었어요. {staff_a} 선생님이나 {staff_b} 선생님이 확인하고 다시 전화드릴 거예요."
+next_intent: "그리고 말씀하신 {intent_name} 문의도 이어서 도와드릴게요."
+close: 문의해 주셔서 감사합니다. 좋은 하루 보내세요.
+close_no_help: 네, 알겠습니다. 다른 문의가 있으시면 언제든 다시 연락 주세요.
+fallback_handoff: 제가 정확히 이해하지 못했어요. 담당 선생님께 내용을 전달해 둘게요.
+unknown_slot_ack: 네, 괜찮아요. 그 부분은 선생님이 확인하실 거예요.
+bot_said_judgment: "{intent_name}은 담당 선생님 확인이 필요하다고 안내함"

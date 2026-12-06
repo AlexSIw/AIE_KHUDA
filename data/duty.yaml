@@ -1,0 +1,88 @@
+# 가상 업무분장 — 업무분장표 한 줄 = 업무 카드 한 장 (v0.2 §⑤).
+# category: 문의 유형(inquiry_types.yaml)의 route_to_duty와 맞춘다.
+# conditions: 슬롯 값에 따라 담당이 갈리는 경우. 값이 없으면 조건 없음.
+# staff: 우선순위 순. 겹치는 업무는 여러 명을 적는다.
+# spoken_name: 전화로 읽을 이름 (없으면 괄호를 뺀 이름)
+duties:
+  - id: d_academic_status
+    name: 학적 (휴학·복학·자퇴·재입학)
+    category: academic_status
+    description: 일반휴학, 군휴학, 질병휴학, 창업휴학, 복학, 자퇴, 재입학 신청 접수와 학적 변동 처리
+    examples:
+      - 휴학 신청 기간이 언제예요
+      - 군휴학 서류 어디로 내요
+      - 복학 신청 어떻게 해요
+      - 휴학을 몇 번까지 할 수 있나요
+    staff: [s01]
+
+  - id: d_curriculum_cs
+    name: 교육과정·졸업 (컴퓨터공학과)
+    spoken_name: 컴퓨터공학과 교육과정
+    category: curriculum
+    description: 컴퓨터공학과 교육과정, 졸업요건 확인, 졸업사정, 졸업유예, 대체 과목·학점 인정
+    examples:
+      - 전공필수가 없어졌는데 대체 과목 인정되나요
+      - 이번 학기 끝나면 졸업 가능한가요
+      - 교환학생 때 들은 과목 학점 인정
+    conditions:
+      department: [컴퓨터공학과]
+    staff: [s02]
+
+  - id: d_curriculum_ai_swc
+    name: 교육과정·졸업 (인공지능학과·소프트웨어융합학과)
+    spoken_name: 인공지능학과, 소프트웨어융합학과 교육과정
+    category: curriculum
+    description: 인공지능학과·소프트웨어융합학과 교육과정, 졸업요건 확인, 졸업사정, 졸업유예, 대체 과목·학점 인정
+    examples:
+      - 교육과정 개편으로 과목이 바뀌었어요
+      - 졸업 학점이 모자란지 확인하고 싶어요
+      - 다른 학교에서 들은 학점 인정
+    conditions:
+      department: [인공지능학과, 소프트웨어융합학과]
+    staff: [s03]
+
+  - id: d_scholarship
+    name: 장학 (교내장학·근로장학)
+    category: scholarship
+    description: 교내 장학금 선발과 지급, 근로장학생, 국가장학금 연계 서류
+    examples:
+      - 장학금 언제 들어와요
+      - 성적장학 대상인지 궁금해요
+      - 근로장학 신청
+    staff: [s04]
+
+  - id: d_certificate
+    name: 증명서·학생증
+    category: certificate
+    description: 재학·졸업·성적 증명서 발급 안내, 학생증 재발급
+    examples:
+      - 재학증명서 어디서 떼요
+      - 영문 성적증명서 발급
+    staff: [s05]
+
+  - id: d_grades
+    name: 수업·성적
+    category: grades
+    description: 성적 이의신청 접수, 출결 인정, 수강 관련 행정
+    examples:
+      - 성적이 이상하게 나온 것 같아요
+      - 병결 출석 인정 서류
+    staff: [s05, s06]
+
+  - id: d_major_change
+    name: 전과·다전공
+    category: major_change
+    description: 전과, 복수전공, 부전공, 융합전공 신청과 이수 확인
+    examples:
+      - 전과 신청 기간
+      - 복수전공 하려면 어떻게 해요
+    staff: [s02, s03]
+
+  - id: d_complaint
+    name: 민원·개인 사정 상담
+    category: complaint
+    description: 개인 사정이 얽힌 상담, 행정 민원, 다른 업무에 속하지 않는 문의
+    examples:
+      - 집안 사정 때문에 상담하고 싶어요
+      - 처리가 너무 늦어서 문의드려요
+    staff: [s06]

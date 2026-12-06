@@ -1,14 +1,10 @@
-__pycache__/
-*.py[cod]
 .venv/
-venv/
-env/
-.vscode/
-.env
-.DS_Store
-
-# SQLite 데이터베이스 (실행 시 자동 생성)
-*.db
-
-# pytest
+__pycache__/
+*.egg-info/
 .pytest_cache/
+.env
+.env.*
+!deploy/.env.*.example
+*.sqlite3
+results/
+logs/

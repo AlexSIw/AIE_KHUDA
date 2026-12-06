@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>행정실 선생님 화면 — 인계 카드</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>선생님 화면 · 인계 카드</h1>
+    <label class="meta">나는
+      <select id="me"><option value="">전체 보기 (행정실 공용)</option></select>
+    </label>
+    <span class="presence" id="presence"></span>
+    <span class="spacer"></span>
+    <span class="meta" id="ws-state">연결 중…</span>
+  </header>
+
+  <main class="teacher-layout">
+    <section class="panel inbox">
+      <div class="tabs">
+        <button data-status="open" class="active">처리 전</button>
+        <button data-status="done">처리 완료</button>
+        <button data-status="all">전체</button>
+      </div>
+      <div class="list" id="list"><div class="empty">카드가 없습니다.</div></div>
+    </section>
+
+    <section class="panel detail" id="detail">
+      <div class="empty">왼쪽에서 카드를 고르세요. 새 카드가 오면 오른쪽 아래에 알림이 뜹니다.</div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" hidden></div>
+  <script src="/static/teacher.js"></script>
+</body>
+</html>

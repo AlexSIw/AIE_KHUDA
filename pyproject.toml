@@ -1,0 +1,30 @@
+[project]
+name = "admin-callbot"
+version = "0.1.0"
+description = "행정실 AI 전화 연결 — 봇 우선 구조 프로토타입 (텍스트 두뇌 + 선생님 화면)"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+    "pydantic>=2.6",
+    "httpx>=0.27",
+    "openai>=1.30",
+    "pyyaml>=6.0",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["brain*", "server*", "eval*"]
+
+[tool.setuptools.package-data]
+brain = ["prompts/*.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
