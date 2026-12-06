@@ -1,0 +1,72 @@
+# 슬롯 정의 — 선생님 판단에 필요한 정보 한 칸 (v0.2 §④).
+# question: 봇이 그 칸을 물을 때 읽는 문장 (전화 음성용, 짧게).
+# ask_cost: 묻는 부담 (학생이 모를 수 있으면 높게).
+# values/aliases: 정해진 값이 있으면 정규화에 쓴다.
+slots:
+  department:
+    label: 학과
+    question: 어느 학과 학생이신가요?
+    ask_cost: 1
+    values: [컴퓨터공학과, 인공지능학과, 소프트웨어융합학과]
+    aliases:
+      컴퓨터공학과: [컴공, 컴퓨터공학, 컴퓨터공학부, 컴과]
+      인공지능학과: [인공지능, AI학과, 에이아이학과]
+      소프트웨어융합학과: [소융, 소프트웨어융합, 소프트웨어학과]
+  admission_year:
+    label: 입학연도
+    question: 몇 학번이신가요?
+    ask_cost: 1
+  curriculum_year:
+    label: 적용 교육과정 연도
+    question: 적용받는 교육과정이 몇 년도 교육과정인지 아시나요?
+    ask_cost: 2
+  old_course:
+    label: 폐지·변경된 과목
+    question: 없어진 과목 이름이 무엇이었는지 알려주시겠어요?
+    ask_cost: 1
+  target_course:
+    label: 대체하려는 과목
+    question: 대신 인정받고 싶은 과목이 있으신가요?
+    ask_cost: 1
+  expected_graduation:
+    label: 졸업 예정 학기
+    question: 언제 졸업하실 예정이신가요?
+    ask_cost: 1
+  missing_requirement:
+    label: 걱정되는 졸업요건
+    question: 어떤 졸업요건이 부족한 것 같으세요? 학점이나 과목, 영어 같은 것 중에요.
+    ask_cost: 1
+  program:
+    label: 수강 경로
+    question: 교환학생, 학점교류, 계절학기 중에 어떤 경로로 들으신 과목인가요?
+    ask_cost: 1
+    values: [교환학생, 학점교류, 타대학 계절학기, 편입 전 이수]
+  course_name:
+    label: 과목명
+    question: 어떤 과목인지 과목 이름을 알려주시겠어요?
+    ask_cost: 1
+  leave_type:
+    label: 휴학 종류
+    question: 일반휴학인가요, 군휴학이나 질병휴학인가요?
+    ask_cost: 1
+    values: [일반휴학, 군휴학, 질병휴학, 창업휴학, 육아휴학]
+  leave_count:
+    label: 지금까지 휴학한 학기 수
+    question: 지금까지 휴학을 몇 학기 하셨나요?
+    ask_cost: 1
+  scholarship_name:
+    label: 장학금 이름
+    question: 어떤 장학금에 대한 문의이신가요?
+    ask_cost: 1
+  semester:
+    label: 해당 학기
+    question: 어느 학기 일인가요?
+    ask_cost: 1
+  target_major:
+    label: 희망 전공
+    question: 어느 전공으로 신청하려고 하시나요?
+    ask_cost: 1
+  reason_brief:
+    label: 문의 사유 (간단히)
+    question: 선생님께 전달할 수 있게 어떤 일인지 한 문장으로만 말씀해 주시겠어요?
+    ask_cost: 1

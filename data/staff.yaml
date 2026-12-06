@@ -1,0 +1,27 @@
+# 가상 데이터 — 실제 행정실 인원·내선번호가 아니다.
+# 실제 업무분장표를 받으면 이 파일과 duty.yaml만 바꾼다.
+staff:
+  - id: s01
+    name: 김민지
+    extension: "2101"
+    presence: 재실        # 재실 | 통화중 | 부재
+  - id: s02
+    name: 이서준
+    extension: "2102"
+    presence: 재실
+  - id: s03
+    name: 박하은
+    extension: "2103"
+    presence: 부재
+  - id: s04
+    name: 최도윤
+    extension: "2104"
+    presence: 재실
+  - id: s05
+    name: 정수아
+    extension: "2105"
+    presence: 통화중
+  - id: s06
+    name: 한지호
+    extension: "2100"
+    presence: 재실

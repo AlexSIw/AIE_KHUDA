@@ -1,0 +1,195 @@
+# 문의 유형 — v0.2 §③④. answer_class가 봇이 답해도 되는지를 정한다 (LLM이 아니라 이 표가 정한다).
+#   notice    공지형: 근거 문서가 있으면 답한다
+#   procedure 절차형: 절차만 안내, 개인 판단은 인계
+#   judgment  판단형: 결론 금지 → 정보 수집 → 인계
+#   sensitive 민감:   바로 인계 (최소 질문)
+# slots.<이름>.for_resolution: 선생님 판단에 필요한가 (필수정보 채움률 계산 대상)
+# slots.<이름>.p_reask: 이 칸이 비어 있으면 선생님이 다시 물어볼 확률 (질문 선택 점수의 β항)
+# answer_docs: 봇이 답할 때 쓸 근거 문서 / references: 인계 카드에 붙일 참고 규정
+# spoken_name: 전화로 읽을 이름 (없으면 괄호를 빼고 '·'를 쉼표로 바꾼 이름)
+# keywords: fake 백엔드(테스트용)가 쓰는 단서. 실제 LLM은 description과 examples를 본다.
+inquiry_types:
+  - id: leave.period
+    name: 휴학 신청 기간·방법
+    answer_class: notice
+    route_to_duty: academic_status
+    description: 휴학 신청 기간, 신청 메뉴, 제출 서류처럼 공지로 답할 수 있는 휴학 질문
+    examples: [휴학 신청 언제까지예요, 휴학 신청 어디서 해요, 군휴학 서류 어디에 내요]
+    keywords: [휴학 신청, 휴학 기간, 휴학하려면, 휴학 언제, 군휴학 서류, 휴학 서류]
+    slots:
+      leave_type: {for_resolution: false, p_reask: 0.3}
+    summary: "휴학 신청 기간·방법 문의 (종류: {leave_type})"
+    answer_docs: [k_leave_period]
+    references: [k_leave_rules]
+
+  - id: leave.eligibility
+    name: 휴학 가능 여부 (개인 상황)
+    answer_class: judgment
+    route_to_duty: academic_status
+    description: 휴학 횟수 초과, 휴학 연장, 학기 중 휴학처럼 학생 개인 상황에 따라 가능 여부가 달라지는 질문
+    examples: [휴학을 벌써 여러 번 했는데 또 할 수 있나요, 학기 중간인데 지금 휴학 돼요]
+    keywords: [또 휴학, 휴학을 또, 휴학 가능, 휴학 연장, 휴학 횟수, 휴학 할 수 있, 휴학이 되나]
+    slots:
+      admission_year: {for_resolution: true, p_reask: 0.8}
+      leave_type: {for_resolution: true, p_reask: 0.9}
+      leave_count: {for_resolution: true, p_reask: 0.9}
+    summary: "휴학 가능 여부 (종류: {leave_type} · 기존 휴학: {leave_count})"
+    answer_docs: []
+    references: [k_leave_rules]
+
+  - id: return.procedure
+    name: 복학 신청 방법
+    answer_class: procedure
+    route_to_duty: academic_status
+    description: 복학 신청 기간과 절차, 군 전역 후 복학 절차
+    examples: [복학 신청 어떻게 해요, 전역하고 복학하려면요]
+    keywords: [복학]
+    slots:
+      leave_type: {for_resolution: true, p_reask: 0.6}
+    summary: "복학 절차 문의 (종류: {leave_type})"
+    answer_docs: [k_return]
+    references: [k_leave_rules]
+
+  - id: graduation.deferral
+    name: 졸업유예 신청 방법
+    answer_class: procedure
+    route_to_duty: curriculum
+    description: 졸업유예 신청 기간과 절차, 비용
+    examples: [졸업유예 신청 어떻게 해요, 졸업 미루고 싶어요]
+    keywords: [졸업유예, 졸업 유예, 졸업 미루]
+    slots:
+      department: {for_resolution: false, p_reask: 0.5}
+      admission_year: {for_resolution: true, p_reask: 0.6}
+    summary: "졸업유예 절차 문의"
+    answer_docs: [k_deferral]
+    references: [k_graduation_req]
+
+  - id: graduation.eligibility
+    name: 졸업 가능 여부
+    answer_class: judgment
+    route_to_duty: curriculum
+    description: 졸업요건 충족 여부, 이번 학기에 졸업할 수 있는지, 학점이나 과목이 모자라는지. '졸업'이라는 말 없이 "학교 다 끝나는지" 묻는 경우도 포함
+    examples: [이번 학기 끝나면 졸업 가능해요, 이번에 다 끝나는 건지 궁금해요, 학점 모자란지 봐 주세요]
+    keywords: [졸업 가능, 졸업할 수, 졸업요건, 졸업 요건, 다 끝나는, 학점이 모자, 학점 모자, 졸업 되나, 졸업이 되]
+    slots:
+      department: {for_resolution: true, p_reask: 0.9}
+      admission_year: {for_resolution: true, p_reask: 0.9}
+      expected_graduation: {for_resolution: true, p_reask: 0.7}
+      missing_requirement: {for_resolution: true, p_reask: 0.6}
+    summary: "졸업 가능 여부 (예정: {expected_graduation} · 걱정되는 요건: {missing_requirement})"
+    answer_docs: []
+    references: [k_graduation_req]
+
+  - id: curriculum.substitution
+    name: 대체 과목 인정
+    answer_class: judgment
+    route_to_duty: curriculum
+    description: 교육과정 개편으로 없어지거나 바뀐 과목을 다른 과목으로 대체 인정받을 수 있는지
+    examples: [전공필수가 없어졌는데 어떻게 해요, 대체 과목 인정되나요]
+    keywords: [대체, 없어졌, 폐지, 바뀌었, 과목이 없, 빠졌는데, 대신 들은]
+    slots:
+      department: {for_resolution: true, p_reask: 0.9}
+      admission_year: {for_resolution: true, p_reask: 0.9}
+      curriculum_year: {for_resolution: true, p_reask: 0.6}
+      old_course: {for_resolution: true, p_reask: 0.9}
+      target_course: {for_resolution: false, p_reask: 0.3}
+    summary: "폐지된 과목({old_course})의 대체 과목 인정 여부 (적용 교육과정: {curriculum_year})"
+    answer_docs: []
+    references: [k_substitution_rule]
+
+  - id: credit.recognition
+    name: 학점 인정 (교환학생·학점교류)
+    answer_class: judgment
+    route_to_duty: curriculum
+    description: 교환학생, 학점교류, 타대학 계절학기에서 들은 과목을 전공·교양 학점으로 인정받을 수 있는지
+    examples: [교환학생 때 들은 과목 학점 인정돼요, 다른 학교 계절학기 들은 거 인정]
+    keywords: [학점 인정, 교환학생, 학점교류, 다른 학교, 타대]
+    slots:
+      department: {for_resolution: true, p_reask: 0.9}
+      program: {for_resolution: true, p_reask: 0.8}
+      course_name: {for_resolution: true, p_reask: 0.8}
+      admission_year: {for_resolution: true, p_reask: 0.5}
+    summary: "학점 인정 여부 (경로: {program} · 과목: {course_name})"
+    answer_docs: []
+    references: [k_credit_recognition]
+
+  - id: scholarship.schedule
+    name: 장학금 신청·지급 일정
+    answer_class: notice
+    route_to_duty: scholarship
+    description: 교내 장학금 신청 기간, 지급일, 근로장학 신청 기간처럼 공지로 답할 수 있는 장학 질문
+    examples: [장학금 언제 들어와요, 근로장학 신청 언제예요]
+    keywords: [장학금 언제, 장학금 지급, 장학 신청 기간, 근로장학 신청, 장학금 신청]
+    slots:
+      scholarship_name: {for_resolution: false, p_reask: 0.3}
+    summary: "장학금 일정 문의 ({scholarship_name})"
+    answer_docs: [k_scholarship_schedule]
+    references: []
+
+  - id: scholarship.eligibility
+    name: 장학금 대상·미지급
+    spoken_name: 장학금 대상이나 미지급
+    answer_class: judgment
+    route_to_duty: scholarship
+    description: 내가 장학금 대상인지, 선발에서 왜 빠졌는지, 받아야 할 장학금이 안 들어왔는지
+    examples: [저 성적장학 대상인가요, 장학금이 안 들어왔어요, 왜 장학금에서 떨어졌어요]
+    keywords: [장학 대상, 장학금 대상, 안 들어왔, 안 들어와, 장학금이 안, 떨어졌, 장학금 못 받]
+    slots:
+      scholarship_name: {for_resolution: true, p_reask: 0.9}
+      semester: {for_resolution: true, p_reask: 0.7}
+      admission_year: {for_resolution: true, p_reask: 0.5}
+    summary: "장학금 대상·지급 여부 (장학금: {scholarship_name} · 학기: {semester})"
+    answer_docs: []
+    references: [k_scholarship_schedule]
+
+  - id: certificate.issue
+    name: 증명서 발급
+    answer_class: notice
+    route_to_duty: certificate
+    description: 재학·졸업·성적 증명서를 어디서 어떻게 발급받는지, 영문 증명서
+    examples: [재학증명서 어디서 떼요, 영문 성적증명서 발급]
+    keywords: [증명서, 발급]
+    slots: {}
+    summary: "증명서 발급 방법 문의"
+    answer_docs: [k_certificate]
+    references: []
+
+  - id: grade.appeal
+    name: 성적 이의
+    answer_class: sensitive
+    route_to_duty: grades
+    description: 성적이 잘못 나온 것 같다는 이의, 성적 정정 요청
+    examples: [성적이 이상하게 나왔어요, 성적 정정하고 싶어요]
+    keywords: [성적이 이상, 성적 이의, 성적 정정, 성적이 잘못, 점수가 이상]
+    slots:
+      course_name: {for_resolution: true, p_reask: 0.9}
+    summary: "성적 이의 (과목: {course_name})"
+    answer_docs: []
+    references: []
+
+  - id: major.change
+    name: 전과·다전공 신청
+    answer_class: procedure
+    route_to_duty: major_change
+    description: 전과, 복수전공, 부전공 신청 기간과 절차
+    examples: [전과 신청 언제예요, 복수전공 하려면 어떻게 해요]
+    keywords: [전과, 복수전공, 부전공, 다전공, 융합전공]
+    slots:
+      department: {for_resolution: true, p_reask: 0.7}
+      target_major: {for_resolution: true, p_reask: 0.8}
+    summary: "전과·다전공 문의 (희망 전공: {target_major})"
+    answer_docs: [k_major_change]
+    references: []
+
+  - id: personal.matter
+    name: 개인 사정·민원
+    answer_class: sensitive
+    route_to_duty: complaint
+    description: 가정 형편, 건강, 처리 지연에 대한 불만처럼 개인 사정이나 민원이 얽힌 상담
+    examples: [집안 사정 때문에 상담하고 싶어요, 처리가 너무 늦어서요]
+    keywords: [사정, 민원, 너무 늦, 불만, 상담하고 싶]
+    slots:
+      reason_brief: {for_resolution: true, p_reask: 0.7}
+    summary: "개인 사정·민원 상담 요청 (내용: {reason_brief})"
+    answer_docs: []
+    references: []

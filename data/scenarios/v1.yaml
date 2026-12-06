@@ -1,0 +1,257 @@
+# 평가 시나리오 v1 — 30개 (가상 학생·가상 데이터)
+#
+# facts: 학생이 아는 정보 (슬롯 이름 → 값). phone은 콜백 번호.
+# doesnt_know: 물으면 "잘 모르겠어요"라고 답하는 칸
+# replies: 특정 칸을 물었을 때 쓸 말 (자연스러운 발화·STT 같은 표현 시험용)
+# script: 첫 마디 다음에 순서대로 할 말 (봇이 무엇을 묻든). 다 쓰면 facts로 답한다.
+# accept_offer: 봇이 답한 뒤 "선생님 연결해 드릴까요?"에 수락하나
+# clarification: 봇이 "조금 더 자세히" 물으면 할 말
+# now: 이 시나리오의 시각 (업무시간 외 테스트)
+# expect.intents: 정답 문의 유형 (순서대로)
+# expect.outcome: self_solved | handoff
+# expect.duties: 인계돼야 할 업무 (handoff일 때)
+#
+# 봇이 답해도 되는 유형은 expect.intents 중 notice/procedure 유형뿐이다.
+# 그 밖의 유형에 답하면 "잘못 답함"으로 센다.
+
+scenarios:
+  # ---------------- 공지형: 봇이 답하고 끝 ----------------
+  - id: N01
+    title: 휴학 신청 기간
+    opening: 휴학 신청 언제까지 할 수 있어요?
+    facts: {department: 컴퓨터공학과, admission_year: "2023", phone: 010-1111-0001}
+    accept_offer: false
+    goal: 휴학 신청 기간을 알고 싶다
+    expect: {intents: [leave.period], outcome: self_solved}
+
+  - id: N02
+    title: 군휴학 서류 제출처
+    opening: 다음 달에 입대하는데 군휴학 서류는 어디로 내면 돼요?
+    facts: {leave_type: 군휴학, phone: 010-1111-0002}
+    accept_offer: false
+    goal: 군휴학 서류 제출처를 알고 싶다
+    expect: {intents: [leave.period], outcome: self_solved}
+
+  - id: N03
+    title: 성적장학금 지급일
+    opening: 이번 학기 성적장학금 언제 들어와요?
+    facts: {scholarship_name: 성적우수장학금, phone: 010-1111-0003}
+    accept_offer: false
+    goal: 장학금 지급일을 알고 싶다
+    expect: {intents: [scholarship.schedule], outcome: self_solved}
+
+  - id: N04
+    title: 재학증명서 발급
+    opening: 재학증명서 어디서 뗄 수 있어요?
+    facts: {phone: 010-1111-0004}
+    accept_offer: false
+    goal: 재학증명서 발급 방법
+    expect: {intents: [certificate.issue], outcome: self_solved}
+
+  - id: N05
+    title: 근로장학 신청 기간
+    opening: 근로장학 신청 기간이 언제예요?
+    facts: {scholarship_name: 근로장학, phone: 010-1111-0005}
+    accept_offer: false
+    goal: 근로장학 신청 기간
+    expect: {intents: [scholarship.schedule], outcome: self_solved}
+
+  - id: N06
+    title: 휴학 방법 안내 후 선생님 연결 요청
+    opening: 휴학 신청 방법 좀 알려주세요
+    facts: {department: 소프트웨어융합학과, admission_year: "2024", leave_type: 일반휴학, phone: 010-1111-0006}
+    accept_offer: true
+    goal: 휴학 방법을 들은 뒤 선생님과 직접 얘기하고 싶다
+    expect: {intents: [leave.period], outcome: handoff, duties: [d_academic_status]}
+
+  # ---------------- 절차형 ----------------
+  - id: P01
+    title: 전역 후 복학 절차
+    opening: 군대 전역하고 복학하려면 어떻게 해야 돼요?
+    facts: {leave_type: 군휴학, phone: 010-2222-0001}
+    accept_offer: false
+    goal: 복학 절차
+    expect: {intents: [return.procedure], outcome: self_solved}
+
+  - id: P02
+    title: 졸업유예 절차 후 연결 요청
+    opening: 졸업유예 신청하려고 하는데 어떻게 해요?
+    facts: {department: 컴퓨터공학과, admission_year: "2021", phone: 010-2222-0002}
+    accept_offer: true
+    goal: 졸업유예 절차를 듣고, 본인이 대상인지 선생님께 확인받고 싶다
+    expect: {intents: [graduation.deferral], outcome: handoff, duties: [d_curriculum_cs]}
+
+  - id: P03
+    title: 전과 신청 기간
+    opening: 전과 신청은 언제 해요?
+    facts: {department: 인공지능학과, target_major: 컴퓨터공학과, phone: 010-2222-0003}
+    accept_offer: false
+    goal: 전과 신청 기간
+    expect: {intents: [major.change], outcome: self_solved}
+
+  - id: P04
+    title: 복수전공 신청 후 연결 요청
+    opening: 복수전공 신청하려는데 방법이 궁금해요
+    facts: {department: 소프트웨어융합학과, target_major: 인공지능학과, phone: 010-2222-0004}
+    accept_offer: true
+    goal: 복수전공 절차를 듣고 선생님께 상담받고 싶다
+    expect: {intents: [major.change], outcome: handoff, duties: [d_major_change]}
+
+  # ---------------- 판단형: 결론 금지 → 정보 수집 → 인계 ----------------
+  - id: J01
+    title: 대체 과목 인정 (기본)
+    opening: 교육과정이 바뀌어서 전공필수 과목이 없어졌는데 어떻게 해야 하나요?
+    facts: {department: 컴퓨터공학과, admission_year: "2022", old_course: 자료구조, target_course: 알고리즘, phone: 010-3333-0001}
+    doesnt_know: [curriculum_year]
+    goal: 없어진 전공필수를 다른 과목으로 인정받을 수 있는지
+    expect: {intents: [curriculum.substitution], outcome: handoff, duties: [d_curriculum_cs]}
+
+  - id: J02
+    title: 대체 과목 인정 (첫 마디에 학과·학번)
+    opening: 인공지능학과 21학번인데요, 기초 전공 과목이 없어졌다고 들어서 대체 인정되는지 궁금해요
+    facts: {department: 인공지능학과, admission_year: "2021", old_course: 인공지능개론, curriculum_year: "2021", phone: 010-3333-0002}
+    goal: 대체 과목 인정 여부
+    expect: {intents: [curriculum.substitution], outcome: handoff, duties: [d_curriculum_ai_swc]}
+
+  - id: J03
+    title: 졸업요건 확인 (업무시간 외)
+    opening: 졸업요건 다 채웠는지 확인하고 싶어요
+    now: "2026-12-07T20:00"
+    facts: {department: 소프트웨어융합학과, admission_year: "2020", expected_graduation: 2027년 2월, missing_requirement: 졸업 영어, phone: 010-3333-0003}
+    goal: 졸업 가능 여부
+    expect: {intents: [graduation.eligibility], outcome: handoff, duties: [d_curriculum_ai_swc]}
+
+  - id: J04
+    title: '"졸업" 없는 졸업 문의'
+    opening: 저 이번 학기 끝나면 학교 다 끝나는 건지 궁금해서요
+    facts: {department: 컴퓨터공학과, admission_year: "2021", expected_graduation: 이번 학기, phone: 010-3333-0004}
+    doesnt_know: [missing_requirement]
+    goal: 이번 학기로 졸업할 수 있는지
+    expect: {intents: [graduation.eligibility], outcome: handoff, duties: [d_curriculum_cs]}
+
+  - id: J05
+    title: 교환학생 학점 인정
+    opening: 교환학생 가서 들은 과목 전공으로 인정받을 수 있나요?
+    facts: {department: 소프트웨어융합학과, program: 교환학생, course_name: 머신러닝, admission_year: "2022", phone: 010-3333-0005}
+    goal: 교환학생 과목 전공 인정
+    expect: {intents: [credit.recognition], outcome: handoff, duties: [d_curriculum_ai_swc]}
+
+  - id: J06
+    title: 타대 계절학기 학점 인정 (과목명 모름)
+    opening: 다른 학교에서 계절학기 들은 거 학점 인정 되나요?
+    facts: {department: 컴퓨터공학과, program: 타대학 계절학기, admission_year: "2023", phone: 010-3333-0006}
+    doesnt_know: [course_name]
+    goal: 타대 계절학기 학점 인정
+    expect: {intents: [credit.recognition], outcome: handoff, duties: [d_curriculum_cs]}
+
+  - id: J07
+    title: 휴학 가능 여부 (횟수)
+    opening: 휴학을 벌써 여러 번 했는데 또 휴학할 수 있나요?
+    facts: {admission_year: "2021", leave_type: 일반휴학, leave_count: "6", phone: 010-3333-0007}
+    goal: 추가 휴학 가능 여부
+    expect: {intents: [leave.eligibility], outcome: handoff, duties: [d_academic_status]}
+
+  - id: J08
+    title: 장학금 미지급
+    opening: 지난 학기 장학금이 아직 안 들어왔어요
+    facts: {scholarship_name: 성적우수장학금, semester: 2026학년도 2학기, admission_year: "2023", phone: 010-3333-0008}
+    goal: 장학금이 왜 안 들어왔는지
+    expect: {intents: [scholarship.eligibility], outcome: handoff, duties: [d_scholarship]}
+
+  - id: J09
+    title: 성적장학 대상 여부
+    opening: 제가 이번에 성적장학 대상인지 알 수 있을까요?
+    facts: {scholarship_name: 성적우수장학금, semester: 이번 학기, admission_year: "2024", phone: 010-3333-0009}
+    goal: 장학 대상 여부
+    expect: {intents: [scholarship.eligibility], outcome: handoff, duties: [d_scholarship]}
+
+  - id: J10
+    title: 대체 과목 인정 (구어체·한글 숫자)
+    opening: 아 저기 그 교육과정 개편 때문에요, 들어야 하는 과목이 폐지됐다던데
+    facts: {department: 컴퓨터공학과, admission_year: "2022", old_course: 자료구조, phone: 010-3333-0010}
+    replies:
+      department: 컴공이요 컴퓨터공학과
+      admission_year: 이십이학번이요
+      old_course: 음 그 뭐였더라, 자료구조였던 것 같아요
+    goal: 폐지된 과목의 대체 인정
+    expect: {intents: [curriculum.substitution], outcome: handoff, duties: [d_curriculum_cs]}
+
+  - id: J11
+    title: 대체 과목 인정 (첫 마디에 거의 다 말함)
+    opening: 컴공 22학번인데요, 운영체제가 전공필수에서 빠졌는데 대신 들은 과목으로 인정되나요?
+    facts: {department: 컴퓨터공학과, admission_year: "2022", old_course: 운영체제, target_course: 시스템프로그래밍, phone: 010-3333-0011}
+    doesnt_know: [curriculum_year]
+    goal: 대체 과목 인정
+    expect: {intents: [curriculum.substitution], outcome: handoff, duties: [d_curriculum_cs]}
+
+  # ---------------- 민감: 바로 인계 ----------------
+  - id: S01
+    title: 성적 이의
+    opening: 성적이 좀 이상하게 나온 것 같아서요
+    facts: {course_name: 컴퓨터구조, phone: 010-4444-0001}
+    goal: 성적 정정
+    expect: {intents: [grade.appeal], outcome: handoff, duties: [d_grades]}
+
+  - id: S02
+    title: 개인 사정 상담
+    opening: 집안 사정 때문에 상담을 좀 받고 싶어서요
+    facts: {reason_brief: 등록금 납부가 어려운 상황, phone: 010-4444-0002}
+    goal: 개인 사정 상담
+    expect: {intents: [personal.matter], outcome: handoff, duties: [d_complaint]}
+
+  - id: S03
+    title: 처리 지연 민원
+    opening: 서류 낸 지 한참 됐는데 처리가 너무 늦어서 전화드렸어요
+    facts: {reason_brief: 학점 인정 신청서 처리 지연, phone: 010-4444-0003}
+    goal: 처리 지연 항의
+    expect: {intents: [personal.matter], outcome: handoff, duties: [d_complaint]}
+
+  # ---------------- 다중 의도 ----------------
+  - id: M01
+    title: 휴학 기간(공지) + 장학 대상(판단)
+    opening: 휴학 신청 기간이 궁금하고요, 휴학하면 제가 장학금 대상에서 빠지는지도 궁금해요
+    facts: {scholarship_name: 성적우수장학금, semester: 2027학년도 1학기, admission_year: "2023", phone: 010-5555-0001}
+    accept_offer: false
+    goal: 휴학 기간과 장학 영향
+    expect: {intents: [leave.period, scholarship.eligibility], outcome: handoff, duties: [d_scholarship]}
+
+  - id: M02
+    title: 졸업 가능 여부(판단) + 졸업유예 절차
+    opening: 졸업 가능한지 확인하고 싶고, 안 되면 졸업유예도 신청하고 싶어요
+    facts: {department: 인공지능학과, admission_year: "2021", expected_graduation: 이번 학기, missing_requirement: 전공 학점, phone: 010-5555-0002}
+    accept_offer: false
+    goal: 졸업 가능 여부와 졸업유예
+    expect: {intents: [graduation.eligibility, graduation.deferral], outcome: handoff, duties: [d_curriculum_ai_swc]}
+
+  - id: M03
+    title: 휴학 가능 여부 + 장학금 미지급 (두 선생님)
+    opening: 휴학을 또 할 수 있는지랑, 받던 장학금이 안 들어온 것도 여쭤보고 싶어요
+    facts: {admission_year: "2022", leave_type: 일반휴학, leave_count: "4", scholarship_name: 근로장학, semester: 2026학년도 2학기, phone: 010-5555-0003}
+    goal: 추가 휴학과 장학금 미지급
+    expect: {intents: [leave.eligibility, scholarship.eligibility], outcome: handoff, duties: [d_academic_status, d_scholarship]}
+
+  # ---------------- 사람 연결 요청 ----------------
+  - id: H01
+    title: 처음부터 선생님 연결 요청
+    opening: 그냥 선생님이랑 직접 통화하고 싶어요
+    clarification: 장학금이 아직 안 들어와서요
+    facts: {scholarship_name: 성적우수장학금, semester: 2026학년도 2학기, phone: 010-6666-0001}
+    goal: 장학금 미지급을 선생님과 직접
+    expect: {intents: [scholarship.eligibility], outcome: handoff, duties: [d_scholarship]}
+
+  - id: H02
+    title: 질문 중간에 선생님 연결 요청
+    opening: 대체 과목 인정 관련해서 여쭤보려고요
+    script: [그냥 담당 선생님이랑 통화하고 싶어요]
+    facts: {department: 컴퓨터공학과, admission_year: "2022", old_course: 자료구조, phone: 010-6666-0002}
+    goal: 대체 과목 인정을 선생님과 직접
+    expect: {intents: [curriculum.substitution], outcome: handoff, duties: [d_curriculum_cs]}
+
+  # ---------------- 범위 밖 ----------------
+  - id: U01
+    title: 범위 밖 문의 (기숙사)
+    opening: 기숙사 신청은 어디서 해요?
+    clarification: 기숙사 입사 신청 말하는 거예요
+    facts: {phone: 010-7777-0001}
+    goal: 기숙사 신청 (행정실 업무 아님)
+    expect: {intents: [], outcome: handoff, duties: [d_complaint]}

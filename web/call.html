@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>행정실 AI 상담 — 데모 통화</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>행정실 AI 상담 · 데모 통화</h1>
+    <span class="meta" id="cfg">설정 불러오는 중…</span>
+    <span class="spacer"></span>
+    <a href="/teacher" target="_blank">선생님 화면 열기 ↗</a>
+  </header>
+
+  <main class="call-layout">
+    <section class="panel phone">
+      <div class="head">
+        <span class="title">학생 쪽 (텍스트로 통화를 흉내 냄)</span>
+        <button id="btn-new" class="primary">새 통화</button>
+        <button id="btn-end">통화 종료</button>
+      </div>
+      <div class="messages" id="messages"></div>
+      <div class="typing" id="typing"></div>
+      <form class="composer" id="composer">
+        <input type="text" id="input" placeholder="학생이 할 말을 입력하세요" autocomplete="off" disabled>
+        <button type="submit" class="primary" id="btn-send" disabled>보내기</button>
+      </form>
+      <div class="samples" id="samples"></div>
+    </section>
+
+    <section class="panel debug">
+      <div class="section-title">봇이 파악한 것</div>
+      <div id="dbg-intents" class="muted">통화를 시작하세요.</div>
+
+      <div class="section-title">모은 정보 (슬롯)</div>
+      <table class="kv" id="dbg-slots"></table>
+
+      <div class="section-title">다음에 기다리는 답</div>
+      <div id="dbg-pending" class="muted">-</div>
+
+      <div class="section-title">라우팅 후보</div>
+      <div id="dbg-routing" class="muted">-</div>
+
+      <div class="section-title">LLM 호출 (최근)</div>
+      <table class="kv" id="dbg-llm"></table>
+
+      <div class="section-title">이해 단계 출력 (검증 후)</div>
+      <pre id="dbg-understanding">-</pre>
+    </section>
+  </main>
+  <script src="/static/call.js"></script>
+</body>
+</html>

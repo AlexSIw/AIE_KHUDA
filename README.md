@@ -1,28 +1,89 @@
-# AIE_KHUDA
+# 행정실 AI 전화 연결 — 프로토타입
 
-KHUDA AIE 김시우 학기 세션 repo
+학생 문의를 받아 **답해도 되는 것만 답하고**, 판단이 필요한 문의는 **필요한 정보만 물은 뒤 담당 선생님께 인계 카드로 넘기는** 봇입니다 (v0.2 봇 우선 구조).
 
-## 프로젝트
+**전화와 연결되어 있지 않습니다.** 통화는 웹 채팅으로 흉내 내고, "연결"은 모의 연결입니다. 음성(STT/TTS)과 교환기 연동은 다음 단계입니다.
 
-| 폴더 | 내용 |
-| --- | --- |
-| [`wordle-api/`](wordle-api/) | 5글자 단어 Wordle 게임 API. FastAPI + SQLite 기반 3계층 구조(라우터 / 서비스 / 레포지토리) 애플리케이션 |
+**데이터는 전부 가상입니다.** 담당자·내선·업무분장·규정 문구(`data/`)는 만든 예시이고, 실제 업무분장표로 바꿔 써야 합니다.
 
-### wordle-api
+## 구조
 
-1주차에 작성한 단일 파일 프로토타입([`wordle-api/legacy/wordle.py`](wordle-api/legacy/wordle.py))을
-ERD를 기반으로 3계층 구조의 완결된 앱으로 재구성한 결과물이다.
-
-- **DBMS** SQLite / **ORM** SQLAlchemy 2.0
-- 회원가입·로그인 (비밀번호는 bcrypt 해시로만 저장)
-- 사용자별 일일 게임 기록을 DB에 영구 저장
-- 테스트 37개
-
-```bash
-cd wordle-api
-pip install -r requirements.txt
-uvicorn app.main:app --reload   # http://127.0.0.1:8000/docs
-pytest
+```
+brain/      대화 두뇌 (전화와 무관: handle(text) → 응답)
+  dialogue.py     상태 머신. 다음 행동을 고른다
+  understand.py   LLM 이해 단계 (JSON만 출력, 할 말은 만들지 않음) + 근거 발화 검증
+  slot_policy.py  무엇을 물을지: 라우팅 정보량 + 선생님이 다시 물을 확률 − 질문 비용
+  router.py       업무분장표 = 라우팅 DB. 업무 범주·학과 조건 + BM25 → (유형 모를 때) LLM 재순위
+  answer.py       공지형·절차형만 근거 문서로 답함. 문서에 없는 날짜·숫자는 코드가 거절
+  handoff.py      인계 카드 (확인됨/미확인, 학생 발화, 봇이 한 말, 근거 발화 ID)
+  llm.py          Ollama(네이티브) / OpenAI 호환(vLLM·외부 API) 어댑터, JSON 스키마 강제 + 1회 재시도
+  fake_llm.py     키워드 규칙 가짜 LLM (테스트·화면 확인용)
+server/     FastAPI + SQLite + WebSocket
+web/        학생 데모 통화 페이지(/), 선생님 화면(/teacher)
+data/       업무분장·문의 유형·슬롯·근거 문서·고정 문장(phrases.yaml)·평가 시나리오 30개
+eval/       시나리오 평가 (학생 시뮬레이터, 지표, 정책 비교), seraph/eval.sbatch
 ```
 
-자세한 구조 설명·ERD·API 문서는 [`wordle-api/README.md`](wordle-api/README.md) 참고.
+판단형 문의에서 봇이 하는 말은 모두 `data/phrases.yaml`의 고정 문장입니다. 답해도 되는 범위(`answer_class`)는 LLM이 아니라 `data/inquiry_types.yaml`이 정합니다.
+
+## 실행
+
+```bash
+python -m venv .venv && . .venv/bin/activate
+pip install -e '.[dev]'
+```
+
+### 집 PC (RTX 3080 12GB + Ollama)
+
+```bash
+cp deploy/.env.local.example .env
+ollama list                      # 모델 이름을 확인해서 .env의 LLM_MODEL에 그대로 넣기
+uvicorn server.main:app --port 8000
+```
+
+- 학생 페이지: http://localhost:8000/ , 선생님 화면: http://localhost:8000/teacher
+- `OLLAMA_NUM_CTX=8192`: 가장 긴 프롬프트가 약 3천 자라 충분합니다. 늘리면 KV 캐시만 커집니다.
+- `OLLAMA_KEEP_ALIVE=30m`: 모델을 VRAM에 계속 올려 둬서 첫 응답이 늦지 않게 합니다.
+- 응답이 느리고 모델이 생각(thinking) 출력을 낸다면 `OLLAMA_THINK=false`.
+
+### GPU 없이 (fake)
+
+```bash
+cp deploy/.env.fake.example .env
+uvicorn server.main:app --port 8000
+```
+
+화면과 흐름 확인용입니다. fake의 평가 수치는 모델 성능이 아닙니다.
+
+## 평가
+
+```bash
+python -m eval.run                                              # .env 설정으로 30개 시나리오
+python -m eval.run --policies none,routing_only,scored,all_required   # 질문 정책 비교
+python -m eval.run --only J01,M03 -v                            # 대화 내용까지 출력
+```
+
+결과는 `results/<시각>_<백엔드>_<모델>/report.md`에 저장됩니다. 핵심 지표: 잘못 답함(판단형인데 결론을 말함, 0이어야 함), 결과 정확도, 라우팅 Top-1, 채움률, 평균 질문 수, 지연.
+
+세라프 배치 평가: `mkdir -p logs && MODEL=Qwen/Qwen3-8B-AWQ sbatch eval/seraph/eval.sbatch` (파티션명은 채워 넣기).
+
+테스트: `pytest` (fake 백엔드, GPU·네트워크 불필요).
+
+## 모델 선택
+
+- 기본값: 집 PC에서 이미 쓰고 있는 Gemma 4 12B (Ollama). 4bit 가중치 약 7~8GB + KV 캐시 8K가 12GB에 들어갑니다.
+- 비교 기준: v0.2의 Qwen3-8B AWQ (vLLM, `deploy/.env.demo.example`).
+- 최종 선택은 같은 시나리오 평가의 "잘못 답함 0" + 지연으로 정합니다. 아직 실제 모델로 돌린 결과는 없습니다.
+
+## v0.2 문서와 다르게 한 것
+
+- **bge-m3 임베딩 없음**: 라우팅은 BM25 + LLM 재순위입니다. 업무가 8개뿐이라 임베딩 없이 평가해 보고, 실제 업무분장표에서 부족하면 넣습니다.
+- **Ollama 네이티브 어댑터 추가**: 문서는 OpenAI 호환 클라이언트 하나였지만, Ollama의 `/v1`은 요청마다 `num_ctx`·`keep_alive`·thinking을 못 넘겨서 따로 두었습니다. vLLM·외부 API는 OpenAI 호환 어댑터를 씁니다.
+- **PostgreSQL·Redis 대신 SQLite + 프로세스 안 이벤트 버스**, **React 대신 HTML+JS**: 프로토타입 한 대 실행용.
+- 음성·전화·관리자 콘솔은 아직 없습니다.
+
+## 한계
+
+- 실제 LLM으로 평가하지 않았습니다 (이 저장소의 수치는 fake 백엔드).
+- 시나리오 30개는 직접 만든 것이라 실제 학생 말투와 다를 수 있습니다. `--student llm`으로 LLM 학생 시뮬레이터도 돌릴 수 있습니다.
+- 통화 기록은 `RETENTION_DAYS`가 지나면 서버 시작 시 삭제됩니다. 실제 학생 정보는 로컬 프로필에서만 다룹니다.
